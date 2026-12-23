@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cards Games Hub — Online Multiplayer</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./css/variables.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/lobby.css" />
+  <link rel="stylesheet" href="./css/codenames.css" />
+  <link rel="stylesheet" href="./css/social.css" />
+</head>
+<body>
+  <!-- Animated Ambient Background -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb ambient-orb--1"></div>
+    <div class="ambient-orb ambient-orb--2"></div>
+    <span class="suit-float">♠</span>
+    <span class="suit-float">♦</span>
+    <span class="suit-float">♣</span>
+    <span class="suit-float">♥</span>
+  </div>
+
+  <div class="app-shell">
+    <!-- Sidebar Backdrop (mobile) -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <img src="./assets/favicon.svg" alt="Cards Games Hub Logo" class="brand__logo" />
+        <div>
+          <div class="brand__title" data-i18n="appName">Cards Games Hub</div>
+          <div class="brand__sub" data-i18n="appTagline">Live Multiplayer</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="navList">
+        <button class="nav-item is-active" data-nav="home">
+          <span class="nav-item__icon">🏠</span>
+          <span data-i18n="navHome">Home</span>
+        </button>
+        <button class="nav-item" data-nav="play">
+          <span class="nav-item__icon">⚡</span>
+          <span data-i18n="navPlay">Play</span>
+        </button>
+        <button class="nav-item" data-nav="games">
+          <span class="nav-item__icon">🃏</span>
+          <span data-i18n="navGames">Games</span>
+        </button>
+        <button class="nav-item" data-nav="rooms">
+          <span class="nav-item__icon">🌐</span>
+          <span data-i18n="navRooms">Public Rooms</span>
+        </button>
+        <button class="nav-item" data-nav="friends">
+          <span class="nav-item__icon">👥</span>
+          <span data-i18n="navFriends">Friends</span>
+          <span class="nav-item__badge hidden" id="friendsNavBadge">0</span>
+        </button>
+        <button class="nav-item" data-nav="leaderboard">
+          <span class="nav-item__icon">🏆</span>
+          <span data-i18n="navLeaderboard">Leaderboard</span>
+        </button>
+        <button class="nav-item" data-nav="settings">
+          <span class="nav-item__icon">⚙️</span>
+          <span data-i18n="navSettings">Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-profile" id="sidebarProfileBtn" role="button" tabindex="0">
+        <div class="avatar" id="sidebarAvatar">🃏</div>
+        <div class="sidebar-profile__meta">
+          <div class="sidebar-profile__name" id="sidebarPlayerName">Player</div>
+          <div class="sidebar-profile__status">
+            <span class="status-dot" id="sidebarStatusDot"></span>
+            <span id="sidebarStatusText">Connecting...</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar__left">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">☰</button>
+          <h1 class="topbar__title" id="topbarTitle">Home</h1>
+        </div>
+        <div class="topbar__right">
+          <button type="button" class="btn btn--secondary btn--sm" id="topbarAuthBtn" data-i18n="signIn">Sign In</button>
+          <div class="lang-toggle" id="uiLangToggle" aria-label="Language">
+            <button type="button" data-lang="en">EN</button>
+            <button type="button" data-lang="ar">عربي</button>
+          </div>
+          <div class="conn-pill" id="connPill">
+            <span class="status-dot connecting" id="connDot"></span>
+            <span class="conn-pill__label" id="connLabel">Connecting...</span>
+            <span id="onlineCountBadge" class="badge badge--gold hidden">0</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content" id="pageContent">
+        <!-- Dynamic views injected cleanly by app.js -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Root -->
+  <div id="modalRoot"></div>
+
+  <!-- Toast Root -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Runtime Config (Supabase URL + Public Anon Key only) -->
+  <script src="./config.js"></script>
+  <!-- Supabase JS v2 SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+
+  <!-- App Modules -->
+  <script src="./js/i18n.js"></script>
+  <script src="./js/games-registry.js"></script>
+  <script src="./js/state.js"></script>
+  <script src="./js/ui.js"></script>
+  <script src="./js/supabase-client.js"></script>
+  <script src="./js/games/codenames-view.js"></script>
+  <script src="./js/social-views.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

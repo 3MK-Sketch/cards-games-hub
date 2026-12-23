@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0b0e17"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="12" y1="10" x2="52" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" stroke="#334155" stroke-width="1.5"/>
+  <!-- Back card -->
+  <rect x="13" y="14" width="26" height="36" rx="5" transform="rotate(-12 13 14)" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+  <!-- Front card -->
+  <rect x="25" y="12" width="26" height="36" rx="5" transform="rotate(8 25 12)" fill="#111827" stroke="url(#gold)" stroke-width="2.2"/>
+  <!-- Diamond emblem -->
+  <path d="M36 22L43 30L36 38L29 30L36 22Z" transform="rotate(8 36 30)" fill="url(#gold)"/>
+</svg>
