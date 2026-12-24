@@ -689,11 +689,7 @@
 
         case 'game:start': {
           const code = activeRoomCode || window.HubState?.state?.currentRoom?.code;
-          const room = window.HubState?.state?.currentRoom;
-          const rpcCall = room?.gameId === 'uno'
-            ? supabase.rpc('uno_start_game', { p_room_id: room.id, p_mode: payload?.mode || 'classic', p_card_theme: payload?.cardTheme || 'dark' })
-            : supabase.rpc('start_codenames_game', { p_room_code: code });
-          const { data, error } = await rpcCall;
+          const { data, error } = await supabase.rpc('start_codenames_game', { p_room_code: code });
           if (error) return { ok: false, error: error.message };
           if (!data?.ok) return data;
           await updatePresence('in_game', code);
@@ -731,20 +727,6 @@
             });
           } else if (payload.action === 'end_turn') {
             res = await supabase.rpc('end_turn', { p_room_code: code });
-          } else if (payload.action === 'play_card') {
-            const room = window.HubState?.state?.currentRoom;
-            res = await supabase.rpc('uno_play_card', {
-              p_room_id: room?.id,
-              p_card_index: payload.cardIndex,
-              p_chosen_color: payload.chosenColor || null,
-              p_jitter: payload.jitter || {},
-            });
-          } else if (payload.action === 'draw_card') {
-            const room = window.HubState?.state?.currentRoom;
-            res = await supabase.rpc('uno_draw_card', { p_room_id: room?.id });
-          } else if (payload.action === 'call_uno') {
-            const room = window.HubState?.state?.currentRoom;
-            res = await supabase.rpc('uno_call_uno', { p_room_id: room?.id });
           } else {
             return { ok: false, error: `Unknown game action: ${payload.action}` };
           }
