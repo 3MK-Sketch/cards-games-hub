@@ -1,0 +1,163 @@
+/* =====================================================================
+   Cards Games Hub — UNO (Classic · Flip · No Mercy)
+   Paper Pop Light/Dark + 10-Player Lobby + Drag/Click Sidebar Drawer
+   ===================================================================== */
+
+.uno-shell {
+  --uno-active-color: #ef3b47;
+  --uno-active-glow: rgba(239, 59, 71, 0.36);
+  position: relative;
+  width: 100%;
+  color: var(--text-primary, #f8fafc);
+}
+
+/* ---------- 10-Player Lobby ---------- */
+.uno-lobby-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+  background: var(--bg-card, rgba(18, 24, 41, 0.88));
+  border: 1px solid var(--border-strong, rgba(148, 163, 184, 0.28));
+  border-radius: 18px; padding: 18px 22px; margin-bottom: 18px;
+}
+.uno-players-panel {
+  background: var(--bg-card, rgba(18, 24, 41, 0.88));
+  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+  border-top: 3px solid #fbbf24;
+  border-radius: 18px; padding: 18px;
+}
+.uno-players-panel.mode-flip { border-top-color: #ec4899; }
+.uno-players-panel.mode-mercy { border-top-color: #ef3b47; }
+.uno-seats-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+}
+.uno-seat-row {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border-radius: 12px; background: rgba(9, 13, 24, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.16); min-width: 0;
+}
+.uno-seat-row.is-you { border-color: rgba(245, 158, 11, 0.52); background: rgba(245, 158, 11, 0.06); }
+.uno-seat-row.is-empty { border-style: dashed; opacity: 0.48; }
+.uno-seat-row.is-ready .uno-seat-status { color: #34d399; }
+
+/* ---------- In-Game Table ---------- */
+.uno-arena {
+  position: relative; min-height: 620px; border-radius: 24px; overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background:
+    radial-gradient(circle at 50% 44%, rgba(245, 158, 11, 0.08), transparent 45%),
+    linear-gradient(155deg, #111827 0%, #0d1323 52%, #090d18 100%);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+  display: flex; flex-direction: column; justify-content: space-between; padding: 16px;
+}
+.uno-arena.flip-dark {
+  background:
+    radial-gradient(circle at 50% 44%, rgba(168, 85, 247, 0.16), transparent 48%),
+    linear-gradient(155deg, #180c2e 0%, #0d1024 54%, #070914 100%);
+  border-color: rgba(236, 72, 153, 0.4);
+}
+.uno-arena.mode-mercy {
+  background:
+    radial-gradient(circle at 50% 44%, rgba(239, 59, 71, 0.14), transparent 46%),
+    linear-gradient(155deg, #1d0c12 0%, #0f101d 54%, #07080f 100%);
+  border-color: rgba(239, 59, 71, 0.42);
+}
+.uno-arena.flipping { animation: unoFlipFlash 0.55s ease; }
+@keyframes unoFlipFlash {
+  0% { transform: scaleX(1); }
+  50% { transform: scaleX(0.06); filter: brightness(1.6); }
+  100% { transform: scaleX(1); }
+}
+
+.uno-table-surface {
+  position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%);
+  width: min(84%, 700px); height: 300px; border-radius: 999px;
+  border: 1px solid rgba(230, 189, 114, 0.22);
+  background: radial-gradient(ellipse at center, rgba(24, 34, 58, 0.65), rgba(12, 18, 32, 0.5) 70%, transparent);
+  box-shadow: 0 0 0 14px rgba(15, 21, 37, 0.32), 0 0 70px var(--uno-active-glow);
+  pointer-events: none;
+}
+
+.uno-center {
+  position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%);
+  z-index: 8; display: flex; align-items: center; gap: 38px;
+}
+.uno-discard-stack { position: relative; width: 108px; height: 156px; display: grid; place-items: center; }
+.uno-stack-ring {
+  position: absolute; inset: -14px; border-radius: 22px;
+  border: 2px solid var(--uno-active-color);
+  box-shadow: 0 0 28px var(--uno-active-glow), inset 0 0 18px var(--uno-active-glow);
+  pointer-events: none;
+}
+.uno-stacked-card { position: absolute; inset: 0; display: grid; place-items: center; }
+.uno-stacked-card.just-played { animation: unoDropStack 0.32s cubic-bezier(0.18, 0.92, 0.28, 1); }
+@keyframes unoDropStack {
+  0% { transform: translate(var(--tx,0px), calc(var(--ty,0px) + 100px)) rotate(calc(var(--rot,0deg) - 18deg)) scale(1.14); opacity: 0.7; }
+  100% { transform: translate(var(--tx,0px), var(--ty,0px)) rotate(var(--rot,0deg)) scale(1); opacity: 1; }
+}
+
+/* ---------- Cards ---------- */
+.pp-card { width: 90px; height: 132px; border-radius: 11px; overflow: hidden; flex-shrink: 0; box-shadow: 0 10px 22px rgba(0, 0, 0, 0.46); }
+.pp-card.lg { width: 108px; height: 156px; border-radius: 13px; }
+.pp-card.sm { width: 82px; height: 118px; border-radius: 10px; }
+.pp-card svg { width: 100%; height: 100%; display: block; }
+
+.uno-hand-row { display: flex; align-items: flex-end; justify-content: center; padding: 24px 16px 12px; max-width: 100%; overflow-x: auto; }
+.uno-hand-card { margin-left: -20px; position: relative; cursor: pointer; flex-shrink: 0; transition: transform 0.18s ease, margin 0.18s ease; }
+.uno-hand-card:first-child { margin-left: 0; }
+.uno-hand-card:hover { transform: translateY(-20px) rotate(0deg) scale(1.06) !important; z-index: 30 !important; margin-left: -6px; margin-right: 12px; }
+
+/* ---------- FX Slam Overlay (Skip / Reverse / Flip / Draw / Mercy KO) ---------- */
+.uno-fx-overlay { position: absolute; inset: 0; z-index: 35; display: grid; place-items: center; pointer-events: none; opacity: 0; }
+.uno-fx-overlay.show { animation: unoFxFade 1.3s ease forwards; }
+@keyframes unoFxFade { 0% { opacity: 0; } 12% { opacity: 1; } 76% { opacity: 1; } 100% { opacity: 0; } }
+.uno-fx-badge {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 20px 30px; border-radius: 22px; background: #141925; border: 4px solid #ef3b47;
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.74);
+}
+.uno-fx-overlay.type-flip .uno-fx-badge { border-color: #ec4899; }
+.uno-fx-overlay.type-draw .uno-fx-badge { border-color: #ffc412; }
+
+/* ---------- Draggable / Clickable Right Sidebar Drawer ---------- */
+.uno-drawer-backdrop {
+  position: fixed; inset: 0; background: rgba(4, 6, 12, 0.56);
+  backdrop-filter: blur(3px); opacity: 0; pointer-events: none;
+  transition: opacity 0.24s ease; z-index: 90;
+}
+.uno-drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+/* English (LTR): LEFT edge drawer */
+.uno-drawer {
+  position: fixed; top: 0; left: 0; right: auto; bottom: 0; width: min(330px, 88vw);
+  background: linear-gradient(180deg, rgba(16, 22, 38, 0.98) 0%, rgba(10, 14, 26, 0.99) 100%);
+  border-right: 1px solid rgba(245, 158, 11, 0.45);
+  box-shadow: 18px 0 50px rgba(0, 0, 0, 0.65);
+  transform: translateX(-100%);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 95; display: flex; flex-direction: column;
+}
+/* Arabic (RTL): RIGHT edge drawer */
+html[dir="rtl"] .uno-drawer {
+  left: auto; right: 0; border-right: none; border-left: 1px solid rgba(245, 158, 11, 0.45);
+  box-shadow: -18px 0 50px rgba(0, 0, 0, 0.65);
+  transform: translateX(100%);
+}
+.uno-drawer.open { transform: translateX(0); }
+.uno-drawer.dragging { transition: none !important; }
+.uno-drawer-grip {
+  position: fixed; top: 50%; left: 0; right: auto; transform: translateY(-50%);
+  width: 28px; height: 92px; border-radius: 0 14px 14px 0;
+  background: linear-gradient(180deg, #f59e0b, #d97706);
+  border: 1px solid rgba(254, 243, 199, 0.45); border-left: none;
+  color: #0b0f1b; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  cursor: grab; z-index: 96; user-select: none; touch-action: none;
+  transition: right 0.28s cubic-bezier(0.22, 1, 0.36, 1), left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.uno-drawer-grip.open { left: min(330px, 88vw); right: auto; }
+.uno-drawer-grip.dragging { transition: none !important; }
+html[dir="rtl"] .uno-drawer-grip { left: auto; right: 0; border-radius: 14px 0 0 14px; border-right: none; border-left: 1px solid rgba(254, 243, 199, 0.45); }
+html[dir="rtl"] .uno-drawer-grip.open { right: min(330px, 88vw); left: auto; }
+
+@media (max-width: 720px) {
+  .uno-seats-grid { grid-template-columns: 1fr; }
+  .pp-card { width: 72px; height: 106px; }
+  .pp-card.lg { width: 88px; height: 128px; }
+}
