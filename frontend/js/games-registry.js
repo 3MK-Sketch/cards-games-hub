@@ -26,7 +26,7 @@
       name: { en: 'UNO', ar: 'أونو' }, description: { en: 'Match colors and numbers, play action cards, and race to say UNO.', ar: 'طابق الألوان والأرقام واستخدم البطاقات الخاصة وكن أول من ينهي أوراقه.' },
     },
     {
-      id: 'baloot', icon: '🃏', gradient: 'linear-gradient(135deg, rgba(16,185,129,.48), rgba(15,23,42,.9))', status: 'coming_soon', minPlayers: 4, maxPlayers: 4,
+      id: 'baloot', icon: '🃏', gradient: 'linear-gradient(135deg, rgba(16,185,129,.48), rgba(15,23,42,.9))', status: 'playable', minPlayers: 4, maxPlayers: 4,
       name: { en: 'Baloot', ar: 'بلوت' }, description: { en: 'The classic Gulf partnership card game, coming to the Hub.', ar: 'لعبة البلوت الخليجية الشهيرة قادمة إلى المنصة.' },
     },
   ];
