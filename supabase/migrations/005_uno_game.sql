@@ -1,14 +1,59 @@
 -- =====================================================================
 -- Cards Games Hub — Migration 005: UNO (Classic · Flip · No Mercy)
--- Supports 2–10 players, stacking penalties, Flip Light/Dark, 25-card Mercy KO
+-- Verified against 001_initial_schema.sql (uses user_id, joined_at,
+-- rooms.max_players, and keeps Codenames' games/game_secrets untouched).
 -- Run once in Supabase SQL Editor after 001–004 migrations.
 -- =====================================================================
 
--- 1. Helper: allow UNO room settings (mode + card_theme)
+-- 1. Allow 2–10 player UNO rooms + store optional mode/theme settings
 alter table public.rooms
   add column if not exists game_settings jsonb not null default '{}'::jsonb;
 
--- 2. RPC: Start an UNO game (Host only, 2–10 connected players)
+alter table public.rooms
+  drop constraint if exists rooms_max_players_check;
+
+alter table public.rooms
+  add constraint rooms_max_players_check check (max_players between 2 and 20);
+
+-- 2. Dedicated UNO tables (never conflict with Codenames games/game_secrets!)
+create table if not exists public.uno_games (
+  room_id uuid primary key references public.rooms(id) on delete cascade,
+  mode text not null default 'classic' check (mode in ('classic', 'flip', 'mercy')),
+  card_theme text not null default 'dark' check (card_theme in ('dark', 'light')),
+  flip_side text not null default 'light' check (flip_side in ('light', 'dark')),
+  active_color text not null default 'red',
+  direction integer not null default 1 check (direction in (1, -1)),
+  turn_index integer not null default 0,
+  turn_order uuid[] not null default '{}',
+  pending_draw integer not null default 0,
+  mercy_limit integer,
+  draw_count integer not null default 0,
+  stack jsonb not null default '[]'::jsonb,
+  status text not null default 'active' check (status in ('active', 'ended')),
+  winner_id uuid references auth.users(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.uno_game_secrets (
+  room_id uuid primary key references public.rooms(id) on delete cascade,
+  deck jsonb not null default '[]'::jsonb,
+  hands jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+-- Enable RLS: players in room can read public uno_games; NOBODY can read secrets directly
+alter table public.uno_games enable row level security;
+alter table public.uno_game_secrets enable row level security;
+
+revoke all on table public.uno_game_secrets from anon, authenticated;
+
+drop policy if exists "uno_games_select_members" on public.uno_games;
+create policy "uno_games_select_members"
+  on public.uno_games for select
+  to authenticated
+  using (public.is_room_member(room_id, auth.uid()));
+
+-- 3. RPC: Start an UNO game (Host only, 2–10 players)
 create or replace function public.uno_start_game(
   p_room_id uuid,
   p_mode text default 'classic',
@@ -23,7 +68,6 @@ declare
   v_uid uuid := auth.uid();
   v_room record;
   v_players uuid[];
-  v_game_id uuid;
   v_deck jsonb := '[]'::jsonb;
   v_colors text[] := array['red','yellow','green','blue'];
   v_c text;
@@ -39,6 +83,10 @@ begin
     raise exception 'Invalid UNO mode: %', p_mode;
   end if;
 
+  if p_card_theme not in ('dark','light') then
+    raise exception 'Invalid card theme: %', p_card_theme;
+  end if;
+
   select * into v_room from public.rooms where id = p_room_id;
   if not found then
     raise exception 'Room not found';
@@ -47,7 +95,8 @@ begin
     raise exception 'Only the host can start UNO';
   end if;
 
-  select array_agg(player_id order by seat_order, joined_at)
+  -- Uses REAL columns from 001_initial_schema.sql: user_id & joined_at
+  select array_agg(user_id order by joined_at)
     into v_players
     from public.room_players
    where room_id = p_room_id;
@@ -56,7 +105,7 @@ begin
     raise exception 'UNO requires between 2 and 10 players';
   end if;
 
-  -- Build deck (simplified server-side seed; expand freely per mode)
+  -- Build mode deck
   foreach v_c in array v_colors loop
     foreach v_v in array array['0','1','2','3','4','5','6','7','8','9','skip','reverse','+2'] loop
       v_deck := v_deck || jsonb_build_object('color', v_c, 'value', v_v, 'darkSide', false);
@@ -84,12 +133,12 @@ begin
     end loop;
   end if;
 
-  -- Shuffle via PostgreSQL random()
+  -- Shuffle
   select coalesce(jsonb_agg(elem order by random()), '[]'::jsonb)
     into v_deck
     from jsonb_array_elements(v_deck) as elem;
 
-  -- Deal 7 cards each
+  -- Deal 7 cards per player keyed by user_id
   foreach v_pid in array v_players loop
     select coalesce(jsonb_agg(elem), '[]'::jsonb)
       into v_hand
@@ -100,7 +149,7 @@ begin
       from (select elem from jsonb_array_elements(v_deck) with ordinality t(elem, ord) where ord > 7) s;
   end loop;
 
-  -- Pop starting top card
+  -- Starting discard card
   v_top := v_deck->0;
   select coalesce(jsonb_agg(elem), '[]'::jsonb)
     into v_deck
@@ -108,37 +157,45 @@ begin
 
   v_start_color := case when (v_top->>'color') = 'wild' then 'red' else (v_top->>'color') end;
 
-  insert into public.games (room_id, game_type, status, public_state, created_at)
-  values (
-    p_room_id,
-    'uno',
-    'active',
-    jsonb_build_object(
-      'mode', p_mode,
-      'card_theme', p_card_theme,
-      'flip_side', 'light',
-      'active_color', v_start_color,
-      'direction', 1,
-      'turn_index', 0,
-      'turn_order', to_jsonb(v_players),
-      'pending_draw', 0,
-      'mercy_limit', case when p_mode = 'mercy' then 25 else null end,
-      'draw_count', jsonb_array_length(v_deck),
-      'stack', jsonb_build_array(v_top || jsonb_build_object('x', 0, 'y', 0, 'rot', 0))
-    ),
-    now()
+  insert into public.uno_games (
+    room_id, mode, card_theme, flip_side, active_color, direction,
+    turn_index, turn_order, pending_draw, mercy_limit, draw_count, stack, status, updated_at
+  ) values (
+    p_room_id, p_mode, p_card_theme, 'light', v_start_color, 1,
+    0, v_players, 0, case when p_mode = 'mercy' then 25 else null end,
+    jsonb_array_length(v_deck),
+    jsonb_build_array(v_top || jsonb_build_object('x', 0, 'y', 0, 'rot', 0)),
+    'active', now()
   )
-  returning id into v_game_id;
+  on conflict (room_id) do update set
+    mode = excluded.mode,
+    card_theme = excluded.card_theme,
+    flip_side = 'light',
+    active_color = excluded.active_color,
+    direction = 1,
+    turn_index = 0,
+    turn_order = excluded.turn_order,
+    pending_draw = 0,
+    mercy_limit = excluded.mercy_limit,
+    draw_count = excluded.draw_count,
+    stack = excluded.stack,
+    status = 'active',
+    winner_id = null,
+    updated_at = now();
 
-  insert into public.game_secrets (game_id, secret_state)
-  values (v_game_id, jsonb_build_object('deck', v_deck, 'hands', v_hands));
+  insert into public.uno_game_secrets (room_id, deck, hands, created_at)
+  values (p_room_id, v_deck, v_hands, now())
+  on conflict (room_id) do update set
+    deck = excluded.deck,
+    hands = excluded.hands,
+    created_at = now();
 
   update public.rooms
      set status = 'playing',
          game_settings = jsonb_build_object('mode', p_mode, 'card_theme', p_card_theme)
    where id = p_room_id;
 
-  return jsonb_build_object('game_id', v_game_id, 'mode', p_mode);
+  return jsonb_build_object('room_id', p_room_id, 'mode', p_mode, 'players', array_length(v_players, 1));
 end;
 $$;
 
