@@ -377,6 +377,93 @@
       navigate('play');
       return '';
     }
+    if (room.gameId === 'uno') {
+      const lang = getLang();
+      const isAr = lang === 'ar';
+      const me = room.players.find((p) => p.id === room.youId);
+      const isHost = room.hostId === room.youId;
+      const roomIsFull = room.players.length >= room.maxPlayers;
+      const roomPlayerIds = new Set(room.players.map((p) => p.id));
+      const lobbyFriends = (state.friends || []).filter((f) => !roomPlayerIds.has(f.id));
+
+      const seatsHtml = Array.from({ length: Math.min(room.maxPlayers || 10, 10) }, (_, idx) => {
+        const p = room.players[idx];
+        if (!p) {
+          return `<div class="uno-seat-row is-empty">
+            <div class="avatar avatar--sm" style="background:rgba(255,255,255,0.06);color:#64748b;">?</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:13px;font-weight:700;color:#64748b;">${isAr ? 'مقعد فارغ' : 'Open Seat'}</div>
+              <div class="uno-seat-status" style="font-size:11px;color:#64748b;">${isAr ? 'في انتظار لاعب...' : 'Waiting for player...'}</div>
+            </div>
+            <span style="font-size:10px;opacity:0.5;">#${idx + 1}</span>
+          </div>`;
+        }
+        return `<div class="uno-seat-row ${p.ready ? 'is-ready' : ''} ${p.id === room.youId ? 'is-you' : ''}">
+          <div class="avatar avatar--sm" style="background:${escapeHtml(p.avatarColor || '#f59e0b')};">${escapeHtml((p.name || 'P')[0].toUpperCase())}</div>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong style="font-size:13px;">${escapeHtml(p.name || 'Player')}</strong>
+              ${p.id === room.hostId ? `<span class="badge badge--gold">${isAr ? 'المضيف' : 'Host'}</span>` : ''}
+              ${p.id === room.youId ? `<span class="badge">${isAr ? 'أنت' : 'You'}</span>` : ''}
+            </div>
+            <div class="uno-seat-status" style="font-size:11px;">${p.ready ? (isAr ? '✓ جاهز' : '✓ Ready') : (isAr ? '• في الانتظار' : '• Waiting')}</div>
+          </div>
+          <span style="font-size:10px;opacity:0.5;">#${idx + 1}</span>
+        </div>`;
+      }).join('');
+
+      const friendsHtml = lobbyFriends.length
+        ? lobbyFriends.map((f) => `
+            <div class="lobby-friend-row">
+              <div class="avatar avatar--sm" style="background:${escapeHtml(f.avatarColor || '#475569')};">${escapeHtml(f.avatarEmoji || '🃏')}</div>
+              <div class="lobby-friend-row__meta">
+                <strong>${escapeHtml(f.displayName || f.username || 'Friend')}</strong>
+                <span>@${escapeHtml(f.username || '')}</span>
+              </div>
+              <button class="btn btn--primary btn--sm" data-lobby-invite-friend="${escapeHtml(f.id)}" ${roomIsFull ? 'disabled' : ''}>${isAr ? 'دعوة' : 'Invite'}</button>
+            </div>`).join('')
+        : `<p class="text-muted text-sm">${isAr ? 'لا يوجد أصدقاء لدعوتهم حالياً.' : 'No friends available to invite.'}</p>`;
+
+      return `
+        <div class="uno-shell">
+          <div class="uno-lobby-header">
+            <div>
+              <h2>${escapeHtml(room.name)}</h2>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:12px;opacity:0.85;">
+                <span class="badge badge--gold">UNO</span>
+                <span>${room.isPublic ? (isAr ? '🌐 عامة' : '🌐 Public') : (isAr ? '🔒 خاصة' : '🔒 Private')}</span>
+                <span>👥 ${room.players.length}/${Math.min(room.maxPlayers || 10, 10)}</span>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div>
+                <div style="font-size:10px;text-transform:uppercase;opacity:0.7;">${isAr ? 'رمز الغرفة' : 'Room Code'}</div>
+                <div style="font-size:20px;font-weight:900;letter-spacing:0.14em;color:#fbbf24;">${escapeHtml(room.code)}</div>
+              </div>
+              <button class="btn btn--ghost btn--sm" id="btnCopyCode">📋 ${escapeHtml(t('copyCode'))}</button>
+            </div>
+          </div>
+
+          <div class="uno-players-panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <h3 style="margin:0;">👥 ${isAr ? 'اللاعبون' : 'Players'} <span class="badge badge--gold">${room.players.length}/${Math.min(room.maxPlayers || 10, 10)}</span></h3>
+            </div>
+            <div class="uno-seats-grid">${seatsHtml}</div>
+          </div>
+
+          <div class="lobby-actions-bar" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">
+            <button class="btn btn--secondary" id="btnToggleReady">${me?.ready ? (isAr ? '↩️ إلغاء الجاهزية' : '↩️ Unready') : (isAr ? '✅ جاهز' : '✅ Ready')}</button>
+            ${isHost ? `<button class="btn btn--primary" id="btnStartGame" ${room.players.length < 2 ? 'disabled' : ''}>🚀 ${isAr ? 'ابدأ اللعبة' : 'Start Game'}</button>` : ''}
+            <button class="btn btn--danger" id="btnLeaveRoom">${escapeHtml(t('leaveRoom'))}</button>
+          </div>
+
+          <div class="card" style="margin-top:16px;padding:16px;">
+            <h4 style="margin-bottom:10px;">👥 ${isAr ? 'أصدقاؤك' : 'Your Friends'}</h4>
+            ${friendsHtml}
+          </div>
+        </div>
+      `;
+    }
 
     const me = room.players.find((p) => p.id === room.youId);
     const isHost = room.hostId === room.youId;
