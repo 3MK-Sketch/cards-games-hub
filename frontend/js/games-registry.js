@@ -22,7 +22,7 @@
       name: { en: 'Bahrain Deal', ar: 'صفقة البحرين' }, description: { en: 'A local deal-making card game is on its way.', ar: 'لعبة أوراق محلية مليئة بالصفقات قادمة قريباً.' },
     },
     {
-      id: 'uno', icon: '🌈', gradient: 'linear-gradient(135deg, rgba(245,158,11,.55), rgba(239,68,68,.48))', status: 'playable', minPlayers: 2, maxPlayers: 10,
+      id: 'uno', icon: '🌈', gradient: 'linear-gradient(135deg, rgba(245,158,11,.55), rgba(239,68,68,.48))', status: 'coming_soon', minPlayers: 2, maxPlayers: 10,
       name: { en: 'UNO', ar: 'أونو' }, description: { en: 'Match colors and numbers, play action cards, and race to say UNO.', ar: 'طابق الألوان والأرقام واستخدم البطاقات الخاصة وكن أول من ينهي أوراقه.' },
     },
     {
