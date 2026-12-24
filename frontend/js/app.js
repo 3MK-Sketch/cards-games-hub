@@ -560,6 +560,22 @@
       navigate('lobby');
       return '';
     }
+    if (room.gameId === 'uno' && window.UnoView) {
+      setTimeout(() => {
+        const mount = document.getElementById('unoGameMount');
+        if (mount) {
+          window.UnoView.renderUnoView(mount, {
+            game: room.game,
+            secret: room.secret || {},
+            lang: getLang(),
+            onDraw: () => socket.request('game:action', { action: 'draw_card' }),
+            onCallUno: () => socket.request('game:action', { action: 'call_uno' }),
+            onPlayCard: (cardIndex, jitter) => socket.request('game:action', { action: 'play_card', cardIndex, jitter }),
+          });
+        }
+      }, 0);
+      return '<div id="unoGameMount"></div>';
+    }
     return window.HubCodenamesView.render(room, {
       onClue: async (word, count) => {
         const res = await socket.request('game:action', {
@@ -719,6 +735,7 @@
             <label>${escapeHtml(t('gameLabel'))}</label>
             <select class="select" id="crGame">
               <option value="codenames" ${defaultGameId === 'codenames' ? 'selected' : ''}>${escapeHtml(window.HubGames.getLocalizedGameName('codenames', lang))}</option>
+              <option value="uno" ${defaultGameId === 'uno' ? 'selected' : ''}>${escapeHtml(window.HubGames.getLocalizedGameName('uno', lang))}</option>
             </select>
           </div>
           <div class="field">
