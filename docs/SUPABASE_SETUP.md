@@ -23,7 +23,7 @@ This guide sets up **Cards Games Hub** 100% online on free tiers — **no Oracle
 
 ---
 
-## 3. Run the Database Migrations & 300-Word Seed
+## 3. Run the Database Migrations & 800-Word Dictionary
 
 Open **SQL Editor → New query** in Supabase and run these three files **in exact order**:
 
@@ -32,16 +32,18 @@ Open **SQL Editor → New query** in Supabase and run these three files **in exa
    - Enables **RLS on every table**.
    - Revokes **all** direct access to `public.game_secrets` and `rooms.password_hash` from `anon` and `authenticated`.
 2. **`supabase/seed/002_words_seed.sql`**
-   - Inserts all **300 unique bilingual English–Arabic word pairs** into `public.words` (safe to re-run).
+   - Inserts the original **300 unique bilingual English–Arabic word pairs** into `public.words` (safe to re-run).
 3. **`supabase/migrations/003_rpc_functions.sql`
-   4. `supabase/migrations/004_accounts_friends_stats.sql` *(adds permanent accounts/profiles, friendships, presence, game stats/achievements, and friend invites)***
+   4. `supabase/migrations/004_accounts_friends_stats.sql` *(adds permanent accounts/profiles, friendships, presence, game stats/achievements, and friend invites)*
+5. `supabase/migrations/005_add_500_words.sql`
+   - Adds 500 additional familiar bilingual words (IDs 301–800).
    - Installs all `SECURITY DEFINER` RPC functions (`create_room`, `join_room`, `quick_play`, `leave_room`, `update_player_selection`, `update_room_settings`, `kick_player`, `start_codenames_game`, `get_room_state`, `submit_clue`, `reveal_card`, `end_turn`, `return_to_lobby`, `cleanup_abandoned_rooms`).
 
 ### Verify Row Level Security (Security Self-Test)
 
-Run in SQL Editor to confirm 300 words loaded:
+Run in SQL Editor to confirm all 800 words loaded:
 ```sql
-select count(*) from public.words; -- Expected: 300
+select count(*) from public.words; -- Expected: 800
 ```
 
 Confirm ordinary clients cannot read `game_secrets`:
@@ -117,3 +119,8 @@ Before sharing with friends, test across 4 browser windows (use 2 normal + 2 inc
 4. Confirm **Spymasters** see colored key borders/tags while **Operatives** see neutral uncolored cards.
 5. Submit a one-word clue, reveal a correct agent, reveal a neutral card (turn switches), and test both the **Assassin** loss and **all-agents** win conditions.
 6. Close and reopen one player's tab — confirm they automatically reconnect to their active room and role.
+
+
+### Updating an Existing Installation
+
+If you already ran migrations 001–004 on your Supabase project, **do not rerun the old migrations**. Open Supabase Dashboard → SQL Editor → New query, copy the complete contents of `supabase/migrations/005_add_500_words.sql`, and click Run. Then verify with `select count(*) from public.words;` (expected: 800). Upload the updated project files to the existing GitHub repository; GitHub Pages will redeploy automatically.
