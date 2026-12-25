@@ -9,34 +9,7 @@ No Oracle Cloud, no VPS, no Node.js server, and no paid hosting required.
 ## Architecture
 
 - **Frontend (GitHub Pages)**: HTML5, CSS3, and modular Vanilla JavaScript (`frontend/`).
-
-## Authentication
-
-Cards Games Hub uses Supabase Email Authentication.
-
-- Email/password registration is enabled.
-- Email/password login is enabled.
-- Anonymous sign-in is disabled.
-- Each player has an individual account and profile.
-- User authentication is managed by Supabase Auth.
-
-### Supabase Configuration
-
-Configure the frontend using:
-
-`frontend/config.js`
-
-Add your Supabase Project URL and Publishable key.
-
-Never put the Supabase Service Role Key in frontend files or public repositories.
-
-### Account Deletion
-
-Account deletion is handled by the Supabase Edge Function:
-
-`delete-account`
-
-The function verifies the signed-in user before deleting their account.
+- **Authentication (Supabase Auth)**: Anonymous Sign-In gives every player a real `auth.uid()` without forcing registration.
 - **Game Server Logic (PostgreSQL RPC)**: All room creation, password checks (`pgcrypto` bcrypt), team/role rules, clues, card reveals, turn switching, and win detection run inside `SECURITY DEFINER` PostgreSQL functions.
 - **Secret Answer Key Security**: Codenames card colors are stored in `public.game_secrets` with **ALL privileges revoked** from `anon` and `authenticated`. `get_room_state()` returns unrevealed colors **only** to the team's Spymaster (or after the game ends).
 - **Realtime Sync (Supabase Realtime)**:
@@ -54,7 +27,7 @@ cards-games-hub/
 ├── docs/
 │   └── SUPABASE_SETUP.md                 # Complete Supabase Free Tier + GitHub Pages guide
 ├── shared/
-│   └── words.js                          # 300 unique bilingual { id, en, ar } word pairs
+│   └── words.js                          # 800 unique bilingual { id, en, ar } word pairs
 ├── supabase/
 │   ├── migrations/
 │   │   ├── 001_initial_schema.sql        # Tables, indexes & strict RLS policies
@@ -94,6 +67,7 @@ cards-games-hub/
    2. `supabase/seed/002_words_seed.sql`
    3. `supabase/migrations/003_rpc_functions.sql`
    4. `supabase/migrations/004_accounts_friends_stats.sql` *(adds permanent accounts/profiles, friendships, presence, game stats/achievements, and friend invites)*
+   5. `supabase/migrations/005_add_500_words.sql` *(adds 500 familiar bilingual word pairs; 800 total)*
 4. Copy your **Project URL** and **Publishable / `anon` key** into `frontend/config.js` (NEVER use the `service_role` key!).
 5. Push to GitHub and enable **GitHub Pages** pointing to `/frontend`.
 
