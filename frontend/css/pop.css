@@ -156,3 +156,15 @@ html[dir=rtl] .sidebar.is-open{transform:translateX(0)}
 .stage .mycards .face b{font-size: min(75cqw,100px)}
 .stage .mycards .face b[style*="57cqw"]{font-size:49cqw!important}
 .stage .mycards .face b[style*="42cqw"]{font-size:36cqw!important}
+
+.pp .pc.face.wild{background:#08090c;color:white;border-color:#343641}
+.pp .pc.face.wild:before,.pp .pc.face.wild:after{background:#22242b}
+.pp .pc.face.wild.chosen{border-color:var(--ink);outline:3px solid var(--ink)}
+.pp .pc.face.wild b{color:#fff;background:none}
+.pp #swap button{display:block;margin:8px auto}
+
+.pp .cardguide{margin:12px 0;max-height:46vh;overflow:auto}
+.pp .cardguide summary{cursor:pointer;font-weight:bold}
+.pp .cardguide>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:10px}
+.pp .cardguide label{display:grid;justify-items:center;text-align:center;gap:6px;--w:54px;font-size:13px}
+.pp .tools .challenge{background:#ffce56;color:#131627;font-weight:bold}
