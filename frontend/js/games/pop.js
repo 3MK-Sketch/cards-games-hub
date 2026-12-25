@@ -3,8 +3,8 @@ window.PaperPop=(()=>{
  const colors=['Red','Yellow','Green','Blue'], signs=['●','▲','■','◆'];
  const pref=(r,k)=>Number(localStorage.getItem('pop.'+r.youId+k))||0;
  const title=(p,r,e)=>animals[r.players.indexOf(p)]+' '+e(p.name);
- const rules=(m,ar)=>ar?('طابق اللون أو الرمز أو رمز البطاقة السابقة، أو اسحب لتمرير الدور. ↔ عكس، ⊘ تخطي، ✿ اختيار اللون. '+(m==='Flip'?'⇅ يقلب الطاولة. في الليل يمكنك أيضاً مطابقة رقمين مجموعهما ٩. ⏭ دور إضافي.':m==='No Mercy'?'اجمع بطاقات السحب حتى ٢٠ أو اسحب المجموع. ⧉ تخلص من نفس اللون.':'بطاقة السحب تجعل التالي يسحب ويفقد دوره.')+' أول من ينهي أوراقه يفوز. عند ٢٥ ورقة أو ٨٠ دوراً يفوز صاحب أقل عدد والتعادل حسب ترتيب الدور القادم. المغادرة تنهي الجولة.'):
- 'Match color, symbol or the Echo symbol. Draw to pass. ↔ reverses, ⊘ skips, ✿ chooses color. '+(m==='Flip'?'⇅ switches sides. At night you can also match numbers that total 9. ⏭ plays again. Draw cards skip the recipient.':m==='No Mercy'?'Stack any + card until the total reaches 20 or more, then draw. ⧉ clears its color from your hand. +6 and +10 choose color.':'Draw cards make the next player draw and miss a turn.')+' Empty your hand to win. At 25 cards or 80 turns, fewest wins. Ties favor the next in turn order. Leaving ends the round.';
+ const rules=(m,ar)=>ar?('طابق اللون أو الرمز أو رمز البطاقة السابقة، أو اسحب لتمرير الدور. ↔ عكس، ⊘ تخطي، ✿ اختيار اللون. '+(m==='Flip'?'⇅ يقلب كل البطاقات إلى الوجه الآخر. في الليل يمكنك أيضاً مطابقة رقمين مجموعهما ٩. ⏭ دور إضافي.':m==='No Mercy'?'اجمع بطاقات السحب حتى ٢٠ أو اسحب المجموع. ⧉ تخلص من نفس اللون.':'بطاقة السحب تجعل التالي يسحب ويفقد دوره.')+' أول من ينهي أوراقه يفوز. عند ٢٥ ورقة أو ٨٠ دوراً يفوز صاحب أقل عدد والتعادل حسب ترتيب الدور القادم. المغادرة تنهي الجولة.'):
+ 'Match color, symbol or the Echo symbol. Draw to pass. ↔ reverses, ⊘ skips, ✿ chooses color. '+(m==='Flip'?'⇅ swaps all hands with their visible opposite faces. At night you can also match numbers that total 9. ⏭ plays again. Draw cards skip the recipient.':m==='No Mercy'?'Stack any + card until the total reaches 20 or more, then draw. ⧉ clears its color from your hand. +6 and +10 choose color.':'Draw cards make the next player draw and miss a turn.')+' Empty your hand to win. At 25 cards or 80 turns, fewest wins. Ties favor the next in turn order. Leaving ends the round.';
  const theme=r=>'pp mode'+modes.indexOf(r.settings.mode)+' env'+pref(r,'env')+' back'+pref(r,'back')+(r.game?.dark?' night':'');
  const back=()=>'<span class="pc rear"><b>❖</b></span>';
  const icon=k=>({R:'↔',S:'⊘',F:'⇅',A:'⏭',D:'⧉',W:'✿'}[k]||k);
@@ -18,29 +18,48 @@ window.PaperPop=(()=>{
  }
  function lobby(r,f,e,l){
   let ar=l==='ar',host=r.youId===r.hostId,me=r.players.find(p=>p.id===r.youId);
-  return `<div class="${theme(r)}"><header class="lobby-header"><h2>${e(r.name)} · Paper Pop</h2><button class="btn btn--secondary" id="lobbyCopyCodeBtn">⧉ ${e(r.code)}</button><button class="btn btn--danger" id="lobbyLeaveBtn">${ar?'مغادرة':'Leave'}</button></header>
-  <div class="popgrid"><section><h3>${ar?'دعوة الأصدقاء':'Invite friends'}</h3>${r.players.length<r.maxPlayers?f:'Full'}</section>
-  <section><h3>${ar?'اللاعبون':'Players'} · ${r.players.length}/${r.maxPlayers}</h3>
-  ${r.players.map(p=>`<div class="seat"><strong>${title(p,r,e)} ${p.isHost?'👑':''}</strong><span>${p.ready?'✅':'…'} ${host&&!p.isHost?`<button class="btn" data-kick-id="${p.id}">×</button>`:''}</span></div>`).join('')}
-  <button class="btn btn--primary btn--lg" ${host?'data-move="start"':'id="lobbyToggleReadyBtn"'}>${host?(ar?'ابدأ':'Start round'):me.ready?(ar?'إلغاء الجاهزية':'Unready'):(ar?'جاهز':'Ready')}</button><p>${rules(r.settings.mode,ar)}</p></section>
-  <section><h3>${ar?'إعدادات اللعبة':'Game settings'}</h3><div class="choices">${modes.map(m=>`<button data-move="mode" value="${m}" aria-pressed="${m===r.settings.mode}" ${host?'':'disabled'}>${m}</button>`).join('')}</div>
-  <h3>${ar?'مظهري':'My view'}</h3>${settings(r,ar)}</section></div></div>`;
+ const canStart=r.players.length>=2&&r.players.every(p=>p.ready&&p.connected!==false);
+ const label=(en,a)=>ar?a:en;
+ return `<div class="${theme(r)} view-panel pop-room">
+ <header class="lobby-header"><div class="lobby-header__info"><h2>${e(r.name)}</h2><div class="lobby-header__sub"><span class="badge badge--gold">Paper Pop · ${r.settings.mode}</span><span>${r.isPublic?label('🌐 Public','🌐 عامة'):label('🔒 Private','🔒 خاصة')}</span><span>👥 ${r.players.length}/${r.maxPlayers}</span></div></div>
+ <div class="room-code-box"><div><div class="room-code-box__label">${label('Room code','رمز الغرفة')}</div><div class="room-code-box__value">${e(r.code)}</div></div><button class="btn btn--secondary btn--sm" id="lobbyCopyCodeBtn">📋 ${label('Copy code','نسخ الرمز')}</button></div></header>
+ <div class="lobby-grid">
+ <section class="team-panel team-panel--blue"><div class="team-panel__head"><h3 class="team-panel__title">👥 ${label('Players','اللاعبون')}</h3><span class="badge badge--blue">${r.players.filter(p=>p.ready).length} ${label('ready','جاهز')}</span></div>
+ <div class="roster">${Array.from({length:r.maxPlayers},(_,i)=>{
+ const p=r.players[i];return p?`<div class="seat ${p.id===r.youId?'self':''}"><div><strong>${title(p,r,e)}</strong> ${p.isHost?'<span class="badge badge--gold">👑</span>':''} ${p.id===r.youId?label('· You','· أنت'):''}<div class="player-chip__sub">${p.connected===false?label('Offline','غير متصل'):p.ready?label('✅ Ready','✅ جاهز'):label('Waiting','بانتظار الجاهزية')}</div></div>${host&&!p.isHost?`<button class="btn btn--secondary btn--sm" aria-label="Remove" data-kick-id="${p.id}">×</button>`:''}</div>`:`<div class="seat vacant">＋ ${label('Open seat','مقعد متاح')} ${i+1}</div>`}).join('')}</div></section>
+ <aside class="lobby-controls"><div class="surface"><h4>${host?label('Host controls','تحكم المضيف'):label('Game settings','إعدادات اللعبة')}</h4>
+ <div class="choices">${modes.map(m=>`<button data-move="mode" value="${m}" aria-pressed="${m===r.settings.mode}" ${host?'':'disabled'}>${m}</button>`).join('')}</div>
+ <div class="lobby-requirement">${canStart?label('Everyone is ready','الجميع جاهز'):label('At least two players. Everyone must be ready.','لاعبان على الأقل وعلى الجميع الاستعداد.')}</div>
+ <div class="pp-actions"><button class="btn btn--secondary" id="lobbyToggleReadyBtn">${me.ready?label('✅ Ready','✅ جاهز'):label('Ready up','أنا جاهز')}</button>
+ ${host?`<button class="btn btn--primary" data-move="start" ${canStart?'':'disabled'}>🚀 ${label('Start game','ابدأ اللعب')}</button>`:''}
+ <button class="btn btn--danger" id="lobbyLeaveBtn">${label('Leave room','مغادرة الغرفة')}</button></div></div>
+ <div class="surface">${settings(r,ar)}<details><summary>${label('How to play','طريقة اللعب')}</summary><p>${rules(r.settings.mode,ar)}</p></details></div>
+ <div class="surface lobby-invite-panel"><h4>👥 ${label('Your friends','أصدقاؤك')}</h4>${r.players.length<r.maxPlayers?f:label('Full','مكتملة')}</div></aside></div></div>`;
  }
+ let lastRevision='';
  function table(r,e,l){
-  const ar=l==='ar',g=r.game,me=r.youId,active=g.turn===me&&!g.winner;
+  const ar=l==='ar',g=r.game,me=r.youId,active=g.turn===me&&!g.winner&&!g.ended;
   const who=id=>title(r.players.find(p=>p.id===id),r,e);
   let j=g.order.indexOf(me),others=g.order.slice(j+1).concat(g.order.slice(0,j));
-  const seats=others.map((id,i)=>`<div class="op ${g.turn===id?'lit':''}"><label>${who(id)} · ${g.counts[id]===1?"POP!":g.counts[id]}</label><div>${back().repeat(Math.min(7,g.counts[id]))}</div></div>`).join('');
+  const seats=others.map((id,i)=>`<div class="op ${g.opposite?.[id]?.length?"flipfaces":""} ${g.turn===id?'lit':''}"><label>${who(id)} · ${g.counts[id]===1?"POP!":g.counts[id]}</label><div>${g.opposite?.[id]?.length?g.opposite[id].map(face).join(''):back().repeat(Math.min(7,g.counts[id]))}</div></div>`).join('');
   const hand=g.hand.map((c,i)=>{
    let k=c.slice(1),ok=g.debt?g.debt<20&&k.startsWith('+'):['W','+6','+10',g.top.slice(1),g.echo.slice(1)].includes(k)||c[0]===g.top[0]||(g.dark&&Number(k)+Number(g.top.slice(1))===9);
    return `<button style="--angle:${(i-3)*2}deg;--lift:${(i-3)**2}px" data-move="play" value="${i}" ${active&&ok?'':'disabled'}>${face(c)}</button>`;
   }).join('');
-  return `<div class="${theme(r)} stage" dir="ltr"><div class="pbar"><strong>Paper Pop · ${r.settings.mode} ${g.dark?'☾':''}</strong><span>${g.moves}/80</span><button id="ppOptions">⚙ ${ar?'خيارات':'Options'}</button></div>
+  const host=me===r.hostId,done=g.winner||g.ended;
+  const fresh=g.rev!==lastRevision&&g.moves>0&&!done;
+  lastRevision=g.rev;
+  const action=({'Played F':'Flip!','Played R':'Reverse!','Played A':'Play again!','Played S':'Skipped!','Played W':'Wild!','Played D':'Color sweep!'})[g.message]||g.message.replace('Played +','Draw +');
+  const exit=host?`<button data-move="reset">${ar?'العودة للغرفة':'Return to lobby'}</button>`:`<button data-move="leave">${ar?'مغادرة':'Leave room'}</button>`;
+  return `<div class="${theme(r)} stage ${fresh?'newmove':''}" dir="ltr">
+  <div class="pbar"><strong>Paper Pop · ${r.settings.mode} ${g.dark?'☾':''}</strong><span>${g.moves}/80</span>
+  <div class="tools">${host&&!done?`<button data-move="end">${ar?'إنهاء اللعب':'End game'}</button>`:''}${exit}<button id="ppOptions">⚙ ${ar?'خيارات':'Options'}</button></div></div>
   <div class="rivals n${others.length}">${seats}</div>
-  <div class="ring"><span>${g.dir===1?'↻':'↺'}</span><button data-move="draw" ${active?'':'disabled'}>${back()}<label>${ar?'اسحب':'Draw'} ${g.debt||''}</label></button>${face(g.top)}<label>Echo<br>${icon(g.echo.slice(1))||'–'}</label></div>
-  <div class="pbar"><label>${who(me)} · ${g.hand.length}</label><label>${g.winner?'🏆 '+who(g.winner):active?(ar?'دورك':'YOUR TURN'):'▶ '+who(g.turn)}</label><label class="${g.hand.length===1?'popcall':''}">${g.hand.length===1?'POP!':g.debt?'+'+g.debt:g.message}</label></div>
+  <div class="ring ${g.dir===1?'':'reverse'}"><span class="flow">➤</span><button data-move="draw" ${active?'':'disabled'}>${back()}<label>${ar?'اسحب':'Draw'} ${g.debt||''}</label></button>${face(g.top)}<label>Echo<br>${icon(g.echo.slice(1))||'–'}</label></div>
+  <div class="pbar status"><label>${who(me)} · ${g.hand.length}</label><label>${done?'🏁':active?(ar?'دورك':'YOUR TURN'):'▶ '+who(g.turn)}</label><label class="popcall">${g.hand.length===1?'POP!':g.debt?'+'+g.debt:action}</label></div>
   <div class="mycards">${hand}</div>
-  ${g.winner?`<div class="finish">🏆 ${who(g.winner)} · ${g.message} ${me===r.hostId?'<button data-move="reset">Lobby</button>':'Waiting for host'}</div>`:''}
+  ${fresh?`<div class="burst" role="status">${g.actor?who(g.actor):''}<b>${action}</b></div>`:''}
+  ${done?`<div class="result" role="status">${g.winner?Array.from({length:35},(_,i)=>`<i style="left:${i*2.9}%;animation-delay:${(i%7)*.11}s;background:${['gold','aqua','hotpink','lime'][i%4]}"></i>`).join(''):''}<div class="finish"><h2>${g.winner?'🏆 '+who(g.winner)+(ar?' فاز!':' wins!'):(ar?'انتهت المباراة':'Game ended')}</h2><p>${g.winner?g.message:''} · ${g.moves} turns</p>${host?'':(ar?'بانتظار المضيف':'Waiting for host')} ${exit}</div></div>`:''}
   <dialog id="popOptions"><button class="btn" data-close>✕</button>${settings(r,ar)}<p>${rules(r.settings.mode,ar)}</p>${me===r.hostId?'<button class="btn btn--secondary" data-move="reset">Reset to lobby</button>':''}<button class="btn btn--danger" data-move="leave">${ar?'مغادرة':'Leave'}</button></dialog>
   <dialog id="shade"><button data-close>×</button>${(g.dark?['Pink','Orange','Teal','Purple']:colors).map((x,i)=>`<button data-color="${i}" class="c${i}" style="background:var(--ink)">${x}</button>`).join('')}</dialog></div>`;
  }
@@ -53,8 +72,9 @@ window.PaperPop=(()=>{
    if(close!=null)return b.closest('dialog').close();
    if(b.id==='ppOptions')return root.querySelector('#popOptions').showModal();
    if(pref){localStorage.setItem('pop.'+r.youId+pref,b.value);render();if(r.game)document.querySelector('#popOptions').showModal();return}
-   if(move==='leave')return confirm('Leaving ends the round for everyone. Leave?')&&leave();
-   if(move==='reset'&&!r.game.winner&&!confirm('End round for everyone?'))return;
+   if(move==='end'&&!confirm('End the game for everyone?'))return;
+   if(move==='leave')return (r.game.ended||r.game.winner||confirm('Leaving ends the round for everyone. Leave?'))&&leave();
+   if(move==='reset'&&!r.game.winner&&!r.game.ended&&!confirm('End round for everyone?'))return;
    if(!move&&color==null)return;
    if(move==='play'&&['W','+6','+10'].includes(r.game.hand[b.value].slice(1))){
     pending=b.value;return root.querySelector('#shade').showModal();

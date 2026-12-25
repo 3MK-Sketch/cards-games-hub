@@ -1268,7 +1268,21 @@
       }
     });
 
-    document.getElementById('mobileMenuBtn')?.addEventListener('click', () => {
+    const menu=document.getElementById('mobileMenuBtn');
+    const compact=matchMedia('(max-width:960px)');
+    function syncNav(){
+      const hidden=!compact.matches && localStorage.getItem('hub.navHidden')==='1';
+      document.body.classList.toggle('nav-hidden',hidden);
+      menu.setAttribute('aria-expanded',String(compact.matches?document.getElementById('sidebar').classList.contains('is-open'):!hidden));
+    }
+    syncNav();
+    compact.addEventListener('change',()=>{ closeMobileSidebar();syncNav() });
+    new MutationObserver(syncNav).observe(document.getElementById('sidebar'),{attributes:true,attributeFilter:['class']});
+    menu.addEventListener('click', () => {
+      if(!compact.matches){
+        localStorage.setItem('hub.navHidden',document.body.classList.contains('nav-hidden')?'0':'1');
+        syncNav();return;
+      }
       document.getElementById('sidebar')?.classList.toggle('is-open');
       document.getElementById('sidebarBackdrop')?.classList.toggle('is-open');
     });
