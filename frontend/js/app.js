@@ -412,6 +412,7 @@
         }).join('')
       : `<div class="lobby-invite-empty">${escapeHtml((state.friends || []).length ? t('noFriendsYet') : t('noFriendsDesc'))}</div>`;
 
+    if(room.gameId==='uno') return PaperPop.lobby(room,lobbyInviteFriendsHtml,escapeHtml,getLang());
     return `
       <div class="view-panel">
         <header class="lobby-header">
@@ -560,6 +561,7 @@
       navigate('lobby');
       return '';
     }
+    if(room.gameId==='uno') return PaperPop.table(room,escapeHtml,getLang());
     return window.HubCodenamesView.render(room, {
       onClue: async (word, count) => {
         const res = await socket.request('game:action', {
@@ -718,7 +720,8 @@
           <div class="field">
             <label>${escapeHtml(t('gameLabel'))}</label>
             <select class="select" id="crGame">
-              <option value="codenames" ${defaultGameId === 'codenames' ? 'selected' : ''}>${escapeHtml(window.HubGames.getLocalizedGameName('codenames', lang))}</option>
+              <option value="uno" ${defaultGameId==='uno'?'selected':''}>Paper Pop</option>
+              <option value="codenames"  ${defaultGameId === 'codenames' ? 'selected' : ''}>${escapeHtml(window.HubGames.getLocalizedGameName('codenames', lang))}</option>
             </select>
           </div>
           <div class="field">
@@ -753,6 +756,13 @@
         </form>
       `,
       onMount() {
+        const gameSelect=document.getElementById('crGame'), limit=document.getElementById('crMax');
+        gameSelect.onchange=()=>{
+          const pop=gameSelect.value==='uno';
+          limit.min=pop?2:4; limit.max=pop?10:16; limit.value=pop?4:12;
+          document.getElementById('crLang').closest('.field').hidden=pop;
+        };
+        gameSelect.onchange();
         document.getElementById('crCancelBtn')?.addEventListener('click', closeModal);
         document.getElementById('createRoomForm')?.addEventListener('submit', async (e) => {
           e.preventDefault();
@@ -1152,6 +1162,8 @@
 
     container.innerHTML = html;
     bindPageEvents();
+    if(state.currentRoom?.gameId==='uno' && ['game','lobby'].includes(state.route))
+      PaperPop.bind(state.currentRoom,socket,toast,renderPage,leaveCurrentRoom);
   }
 
   // ---------- Socket Events ----------

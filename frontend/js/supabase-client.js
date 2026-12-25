@@ -687,6 +687,16 @@
           return { ok: true };
         }
 
+        case 'pop': {
+          const code=activeRoomCode || window.HubState.state.currentRoom.code;
+          const {data,error}=await supabase.rpc('pop_move',{p_code:code,p_action:payload.action,p_value:payload.value||'',p_rev:payload.rev||''});
+          await fetchAndEmitRoomState(code);
+          if(error) return {ok:false,error:error.message};
+          if(payload.action==='start') await updatePresence('in_game',code);
+          await broadcastRoomChange('state_updated');
+          if(payload.action==='start'||window.HubState.state.currentRoom?.status==='ended') await broadcastPublicChange();
+          return data;
+        }
         case 'game:start': {
           const code = activeRoomCode || window.HubState?.state?.currentRoom?.code;
           const { data, error } = await supabase.rpc('start_codenames_game', { p_room_code: code });
