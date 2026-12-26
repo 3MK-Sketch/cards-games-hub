@@ -194,12 +194,29 @@
     userChannel = ch;
   }
 
+  let lastCheck=0;
+  setInterval(async()=>{
+    const r=window.HubState?.state?.currentRoom;
+    if(!r||!r.expires||activeRoomCode!==r.code)return;
+    const now=Date.now(),time=now+(r.offset||0);
+    if(time>=Date.parse(r.expires)){
+      if(now-lastCheck<5000)return;
+      lastCheck=now;
+      const result=await fetchAndEmitRoomState(r.code);
+      if(activeRoomCode!==r.code||result?.error!=='Room not found.')return;
+      emitLocal('room:expired');await leaveRoomChannel();await refreshPublicRooms();return;
+    }
+    if(r.gameId==='mafia' && now-lastCheck>15000){
+      lastCheck=now;await fetchAndEmitRoomState(r.code);
+    }
+  },1000);
   async function fetchAndEmitRoomState(code) {
     if (!supabase || !code) return null;
     const { data, error } = await supabase.rpc('get_room_state', { p_room_code: code });
     if (error || !data || !data.ok) {
       return data || { ok: false, error: error?.message || 'Failed to load room.' };
     }
+    data.room.offset=Date.parse(data.room.serverTime)-Date.now();
     const enriched = applyPresenceOverlay(data.room);
     emitLocal('room:state', enriched);
     return { ok: true, room: enriched };
@@ -687,6 +704,15 @@
           return { ok: true };
         }
 
+        case 'mafia': {
+          const code=activeRoomCode||window.HubState.state.currentRoom.code;
+          const {data,error}=await supabase.rpc('mafia_move',{p_code:code,p_action:payload.action,p_value:payload.value||'',p_rev:payload.rev||''});
+          await fetchAndEmitRoomState(code);
+          if(error)return {ok:false,error:error.message};
+          if(data?.ok && (payload.action!=='choose'||window.HubState.state.currentRoom?.game?.rev!==payload.rev))await broadcastRoomChange('state_updated');
+          if(payload.action==='start'||window.HubState.state.currentRoom?.status==='ended')await broadcastPublicChange();
+          return data;
+        }
         case 'pop': {
           const code=activeRoomCode || window.HubState.state.currentRoom.code;
           const {data,error}=await supabase.rpc('pop_move',{p_code:code,p_action:payload.action,p_value:payload.value||'',p_rev:payload.rev||''});

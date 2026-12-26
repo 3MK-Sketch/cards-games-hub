@@ -8,6 +8,7 @@
    * and register its view renderer in app.js.
    */
   const GAMES_CATALOG = [
+    {id:'mafia',icon:'🎩',gradient:'linear-gradient(120deg,#642337,#101931)',status:'playable',minPlayers:5,maxPlayers:12,name:{en:'Mafia',ar:'المافيا'},description:{en:'Protect the town or deceive your friends under cover of night.',ar:'احمِ المدينة أو اخدع أصدقاءك تحت جنح الليل.'}},
     {
       id: 'codenames', icon: '🕵️', gradient: 'linear-gradient(135deg, rgba(244,63,94,.55), rgba(56,189,248,.48))', status: 'playable', minPlayers: 4, maxPlayers: 16, badgeKey: 'wordsBadge',
       name: { en: 'Codenames', ar: 'الأسماء الرمزية' },
@@ -22,7 +23,7 @@
       name: { en: 'Bahrain Deal', ar: 'صفقة البحرين' }, description: { en: 'A local deal-making card game is on its way.', ar: 'لعبة أوراق محلية مليئة بالصفقات قادمة قريباً.' },
     },
     {
-      id: 'uno', icon: '🌈', gradient: 'linear-gradient(135deg, rgba(245,158,11,.55), rgba(239,68,68,.48))', status: 'playable', minPlayers: 2, maxPlayers: 10,
+      id: 'uno', icon: '7', gradient: 'linear-gradient(135deg, rgba(245,158,11,.55), rgba(239,68,68,.48))', status: 'playable', minPlayers: 2, maxPlayers: 10,
       name: { en: 'Paper Pop', ar: 'بيبر بوب' }, description: { en: 'Classic, Flip or No Mercy. Match the top card or echo the last symbol.', ar: 'طابق اللون أو الرمز أو رمز البطاقة السابقة في ثلاثة أطوار.' },
     },
     {

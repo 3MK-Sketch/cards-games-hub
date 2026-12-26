@@ -1,0 +1,245 @@
+.game-card__banner[data-cover] {
+  background-image: url(../art/covers.webp);
+  background-size: 202% 306%;
+  background-position: 0.5% 0.5%;
+  height: auto !important;
+  aspect-ratio: 2.25;
+  padding: 9px;
+}
+.game-card__banner[data-cover] .badge {
+  background: #070b18e8;
+  box-shadow: 0 2px 7px #0007;
+}
+[data-cover="memory-cards"] {
+  background-position: 99.5% 0.5% !important;
+}
+[data-cover="bahrain-deal"] {
+  background-position: 0.5% 50% !important;
+}
+[data-cover="uno"] {
+  background-position: 99.5% 50% !important;
+}
+[data-cover="baloot"] {
+  background-position: 0.5% 99.5% !important;
+}
+[data-cover="mafia"] {
+  background-position: 99.5% 99.5% !important;
+}
+.mf {
+  --brass: #d7a858;
+  color: #ffedd2;
+  overflow-wrap: anywhere;
+}
+.mf h2,
+.mf h3 {
+  font-family: Georgia, serif;
+  color: #ffdb91;
+  margin: 5px 0 12px;
+}
+.mf h2 {
+  font-size: clamp(21px, 3vw, 32px);
+}
+.mf .surface,
+.mf .lobby-header {
+  border: 1px solid #ae8147;
+  border-radius: 17px;
+  padding: 18px;
+  background: #10182a;
+}
+.mfSeats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.mfSeats > div,
+.mfBar,
+.mf label,
+#mfChat {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.mfBar,
+.mf label {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.mfSeats > div {
+  background: #090f1c;
+  border: 1px solid #987444;
+  border-radius: 13px;
+  padding: 10px;
+  min-height: 74px;
+}
+.mfSeats > div.vac {
+  border-style: dashed;
+  opacity: 0.65;
+  justify-content: center;
+}
+.mfSeats b {
+  flex: 1;
+  min-width: 0;
+}
+.mf button,
+.mf select {
+  cursor: pointer;
+  color: #ffe6b3;
+  background: #0a1120;
+  border: 1px solid #aa7b3b;
+  border-radius: 10px;
+  padding: 9px;
+  font-weight: 700;
+}
+.mf button:disabled {
+  cursor: default;
+}
+.mf button:hover:enabled,
+.mf .chosen,
+.mf .gold {
+  background: linear-gradient(#ffe09a, #e4a444);
+  color: #181020;
+}
+.mf .gold {
+  display: block;
+  width: 100%;
+  margin: 14px 0;
+  font-size: 18px;
+}
+.mf .gold:disabled {
+  opacity: 0.45;
+}
+.mf #lobbyLeaveBtn {
+  color: #ff7967;
+  width: 100%;
+  border: 0;
+}
+.mf summary {
+  padding: 12px 0;
+  cursor: pointer;
+  color: #efc274;
+}
+.mfFace {
+  display: block;
+  background: url(../art/faces.webp);
+  background-size: 1194.3% auto;
+  border: 2px solid #ffcc75;
+  border-radius: 50%;
+  width: 50px;
+  aspect-ratio: 1;
+  flex: none;
+}
+.mfTable {
+  position: relative;
+  min-height: 490px;
+  aspect-ratio: 1.72;
+  border: 1px solid #ab824c;
+  border-radius: 18px;
+  background:
+    linear-gradient(#faab4217, #04061724),
+    url(../art/table.webp) center/100% 100%;
+  width: 100%;
+  isolation: isolate;
+}
+.mfTable.dark {
+  background-image:
+    linear-gradient(#03133888, #05092888), url(../art/table.webp);
+}
+.mfTable.Mafia {
+  box-shadow: inset 0 0 120px #be1010;
+}
+.mfTable.Town {
+  box-shadow: inset 0 0 120px #ffd06b;
+}
+.mfClock,
+.mf .mfSeat {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+.mfClock {
+  top: 51%;
+  left: 50%;
+  width: 42%;
+  text-shadow: 0 2px 6px black;
+}
+.mfClock strong {
+  font: 32px Georgia;
+}
+.mf .mfSeat {
+  width: 14%;
+  padding: 4px;
+  background: #080c18ed;
+  font-size: 13px;
+}
+.mfSeat b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mfSeat .mfFace {
+  margin: auto;
+  width: clamp(40px, 5vw, 76px);
+}
+.mf .out {
+  filter: grayscale(1);
+  opacity: 0.76;
+}
+#mfMsgs {
+  max-height: 180px;
+  overflow: auto;
+  padding: 8px;
+  line-height: 1.8;
+}
+#mfCard:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #050911ee;
+  display: grid;
+  place-items: center;
+}
+#mfCard button {
+  animation: deal 0.4s ease;
+}
+#mfCard button div {
+  width: min(74vw, 36vh);
+  aspect-ratio: 1/2;
+  background: url(../art/roles.webp) 0 center/400% 100%;
+}
+@keyframes deal {
+  from {
+    transform: perspective(800px) rotateY(85deg);
+  }
+}
+@media (max-width: 820px) {
+  .mfSeats {
+    grid-template-columns: 1fr;
+  }
+  .mfTable {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    aspect-ratio: auto;
+    min-height: 0;
+    padding: 12px 6px;
+    gap: 7px;
+    background-size: cover;
+  }
+  .mfClock,
+  .mf .mfSeat {
+    position: static;
+    transform: none;
+    width: 100%;
+  }
+  .mfClock {
+    grid-column: 1/-1;
+    background: #090f1cdb;
+    border-radius: 12px;
+    padding: 8px;
+  }
+  .mf .mfSeat {
+    font-size: 12px;
+  }
+}

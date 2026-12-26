@@ -128,8 +128,8 @@
     const isPlayable = game.status === 'playable';
     return `
       <article class="game-card ${isPlayable ? 'is-playable' : ''}">
-        <div class="game-card__banner" style="background:${game.gradient};">
-          <div class="game-card__icon">${game.icon}</div>
+        <div class="game-card__banner" data-cover="${game.id}">
+          <span></span>
           <span class="badge ${isPlayable ? 'badge--live' : 'badge--soon'}">
             ${escapeHtml(isPlayable ? t('playableNow') : t('comingSoon'))}
           </span>
@@ -412,6 +412,7 @@
         }).join('')
       : `<div class="lobby-invite-empty">${escapeHtml((state.friends || []).length ? t('noFriendsYet') : t('noFriendsDesc'))}</div>`;
 
+    if(room.gameId==='mafia') return Mafia.lobby(room,lobbyInviteFriendsHtml,escapeHtml,getLang());
     if(room.gameId==='uno') return PaperPop.lobby(room,lobbyInviteFriendsHtml,escapeHtml,getLang());
     return `
       <div class="view-panel">
@@ -561,6 +562,7 @@
       navigate('lobby');
       return '';
     }
+    if(room.gameId==='mafia') return Mafia.table(room,escapeHtml,getLang());
     if(room.gameId==='uno') return PaperPop.table(room,escapeHtml,getLang());
     return window.HubCodenamesView.render(room, {
       onClue: async (word, count) => {
@@ -720,6 +722,7 @@
           <div class="field">
             <label>${escapeHtml(t('gameLabel'))}</label>
             <select class="select" id="crGame">
+              <option value="mafia" ${defaultGameId==='mafia'?'selected':''}>${window.HubGames.getLocalizedGameName('mafia',lang)}</option>
               <option value="uno" ${defaultGameId==='uno'?'selected':''}>Paper Pop</option>
               <option value="codenames"  ${defaultGameId === 'codenames' ? 'selected' : ''}>${escapeHtml(window.HubGames.getLocalizedGameName('codenames', lang))}</option>
             </select>
@@ -760,7 +763,8 @@
         gameSelect.onchange=()=>{
           const pop=gameSelect.value==='uno';
           limit.min=pop?2:4; limit.max=pop?10:16; limit.value=pop?4:12;
-          document.getElementById('crLang').closest('.field').hidden=pop;
+          if(gameSelect.value==='mafia'){limit.min=5;limit.max=12;limit.value=8}
+          document.getElementById('crLang').closest('.field').hidden=pop||gameSelect.value==='mafia';
         };
         gameSelect.onchange();
         document.getElementById('crCancelBtn')?.addEventListener('click', closeModal);
@@ -1164,6 +1168,7 @@
     bindPageEvents();
     if(state.currentRoom?.gameId==='uno' && ['game','lobby'].includes(state.route))
       PaperPop.bind(state.currentRoom,socket,toast,renderPage,leaveCurrentRoom);
+    if(state.currentRoom?.gameId==='mafia' && ['game','lobby'].includes(state.route)) Mafia.bind(state.currentRoom,socket,toast,leaveCurrentRoom);
   }
 
   // ---------- Socket Events ----------
@@ -1234,6 +1239,7 @@
     if (state.route === 'friends') renderPage();
   });
 
+  socket.on('room:expired',()=>{state.currentRoom=null;window.HubState.clearSession();navigate('play');toast(getLang()==='ar'?'أُغلقت الغرفة بعد خمس ساعات من عدم النشاط':'Room closed after five hours of inactivity','info')});
   socket.on('room:kicked', () => {
     state.currentRoom = null;
     state.lastKnownGameHistoryLen = 0;
