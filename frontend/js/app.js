@@ -161,7 +161,7 @@
       const active=game.status==='playable';
       const caption=active?(ar?'متاحة':'Playable'):(ar?'قريباً':'Coming soon');
       return `<button type="button" class="poster" ${active?'data-play-game="'+id+'"':'disabled'}>
-       <img src="./art/manama/${id}.webp" alt=""><strong>${escapeHtml(game.name[lang])}</strong><span>${caption}</span></button>`;
+       <img src="./art/manama/${id}.webp?v=15hd" alt=""><strong>${escapeHtml(game.name[lang])}</strong><span>${caption}</span></button>`;
     }).join('')+'</div>';
   }
 
