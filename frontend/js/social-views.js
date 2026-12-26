@@ -181,6 +181,9 @@
         </form>
       `,
       onMount(modalEl) {
+        const actions=modalEl.querySelector('#profEditForm .modal__actions');
+        actions.querySelector('[type=submit]').setAttribute('form','profEditForm');
+        modalEl.append(actions);
         const preview = modalEl.querySelector('#profPreviewAvatar');
         modalEl.querySelectorAll('[data-emoji]').forEach((b) => {
           b.addEventListener('click', () => {

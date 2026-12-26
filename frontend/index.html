@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cards Games Hub — Online Multiplayer</title>
-  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="./assets/card-fan.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/hub-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -17,8 +18,8 @@
   <link rel="stylesheet" href="./css/social.css" />
 <link rel="stylesheet" href="./css/pop.css?v=10" />
   <link rel="stylesheet" href="./css/mafia.css?v=11idle">
-<link rel="stylesheet" href="./css/club.css?v=12club">
-  <script src="./js/club.js?v=12club"></script>
+<link rel="stylesheet" href="./css/club.css?v=14ipad">
+  <script src="./js/club.js?v=14ipad"></script>
 </head>
 <body>
   <!-- Animated Ambient Background -->
@@ -38,7 +39,7 @@
     <!-- Sidebar Navigation -->
     <aside class="sidebar" id="sidebar" aria-label="Main navigation">
       <div class="brand">
-        <img src="./assets/favicon.svg" alt="Cards Games Hub Logo" class="brand__logo" />
+        <img src="./assets/card-fan.svg" alt="Cards Games Hub Logo" class="brand__logo" />
         <div>
           <div class="brand__title" data-i18n="appName">Cards Games Hub</div>
           <div class="brand__sub" data-i18n="appTagline">Live Multiplayer</div>
@@ -87,6 +88,8 @@
           </div>
         </div>
       </div>
+      <button id="sunLogin" type="button" data-i18n="signIn">Sign In</button>
+      <select id="sunLanguage" aria-label="Language"><option value="en">EN</option><option value="ar">عربي</option></select>
     </aside>
 
     <!-- Main Area -->
@@ -128,15 +131,15 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
 
   <!-- App Modules -->
-  <script src="./js/i18n.js?v=12club"></script>
-  <script src="./js/games-registry.js?v=12club"></script>
-  <script src="./js/state.js?v=12club"></script>
-  <script src="./js/ui.js?v=12club"></script>
-  <script src="./js/supabase-client.js?v=12club"></script>
-  <script src="./js/games/codenames-view.js?v=12club"></script>
-  <script src="./js/social-views.js?v=12club"></script>
-  <script src="./js/games/pop.js?v=12club"></script>
-  <script src="./js/games/mafia.js?v=12club"></script>
-  <script src="./js/app.js?v=12club"></script>
+  <script src="./js/i18n.js?v=14ipad"></script>
+  <script src="./js/games-registry.js?v=14ipad"></script>
+  <script src="./js/state.js?v=14ipad"></script>
+  <script src="./js/ui.js?v=14ipad"></script>
+  <script src="./js/supabase-client.js?v=14ipad"></script>
+  <script src="./js/games/codenames-view.js?v=14ipad"></script>
+  <script src="./js/social-views.js?v=14ipad"></script>
+  <script src="./js/games/pop.js?v=14ipad"></script>
+  <script src="./js/games/mafia.js?v=14ipad"></script>
+  <script src="./js/app.js?v=14ipad"></script>
 </body>
 </html>

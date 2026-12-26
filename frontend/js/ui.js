@@ -25,7 +25,9 @@
     }, duration);
   }
 
+  let releaseViewport;
   function closeModal() {
+    releaseViewport?.();
     const root = document.getElementById('modalRoot');
     if (root) root.innerHTML = '';
   }
@@ -34,6 +36,7 @@
     const root = document.getElementById('modalRoot');
     if (!root) return;
 
+    releaseViewport?.();
     root.innerHTML = `
       <div class="modal-overlay" id="activeModalOverlay">
         <div class="modal" role="dialog" aria-modal="true">
@@ -47,6 +50,23 @@
     `;
 
     const overlay = document.getElementById('activeModalOverlay');
+    const viewport=window.visualViewport;
+    const fit=()=>{
+      overlay.style.height=(viewport?.height || innerHeight)+'px';
+      overlay.style.top=(viewport?.offsetTop || 0)+'px';
+    };
+    fit();
+    document.documentElement.classList.add('dialog-open');
+    viewport?.addEventListener('resize',fit);
+    viewport?.addEventListener('scroll',fit);
+    window.addEventListener('resize',fit);
+    releaseViewport=()=>{
+      viewport?.removeEventListener('resize',fit);
+      viewport?.removeEventListener('scroll',fit);
+      window.removeEventListener('resize',fit);
+      document.documentElement.classList.remove('dialog-open');
+      releaseViewport=null;
+    };
     const closeBtn = document.getElementById('modalCloseBtn');
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
     if (overlay) {

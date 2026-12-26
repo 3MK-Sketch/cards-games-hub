@@ -1,9 +1,9 @@
 (() => {
- const themes = ['jade','paper','normal'];
+ const themes = ['sunset','normal'];
  function theme(name){
-   document.documentElement.dataset.theme=themes.includes(name)?name:'jade';
+   document.documentElement.dataset.theme=themes.includes(name)?name:'sunset';
  }
- try {theme(localStorage.getItem('hub.theme'))} catch {theme('jade')}
+ try {theme(localStorage.getItem('hub.theme'))} catch {theme('sunset')}
  window.setClubTheme=name=>{
    theme(name);
    try {localStorage.setItem('hub.theme',name)} catch {}

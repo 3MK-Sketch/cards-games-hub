@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 60">
+<g fill="#fff4db" stroke="#15111a" stroke-width="1.4">
+<g transform="rotate(-19 25 36)"><rect x="10" y="11" width="29" height="43" rx="4"/><path fill="#131421" d="M24 22Q6 39 23 36L21 41H28L26 36Q42 39 24 22"/></g>
+<g transform="rotate(-4 45 28)"><rect x="30" y="5" width="29" height="44" rx="4"/><path fill="#f53b31" stroke="none" d="M44 36Q27 15 39 16Q42 16 44 20Q47 14 52 17Q59 21 44 36"/></g>
+<g transform="rotate(19 64 35)"><rect x="49" y="11" width="29" height="44" rx="4"/><path stroke="none" fill="#12131a" d="M60 31a5 5 0 1 1 7 0a5 5 0 1 1-2 7l2 6h-7l2-6a5 5 0 1 1-2-7"/></g>
+</g></svg>

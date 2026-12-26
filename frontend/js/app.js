@@ -44,7 +44,10 @@
       fBadge.textContent = String(pending);
       fBadge.classList.toggle('hidden', pending === 0);
     }
-    if (nameEl) nameEl.textContent = state.playerName;
+    if (nameEl) nameEl.textContent = state.profile?.displayName||state.playerName;
+    const welcome=document.getElementById('greeting');
+    if(welcome)welcome.textContent=greeting();
+    document.body.classList.toggle('signed',Boolean(state.profile?.username && !state.profile?.isGuest));
     if (dot) dot.className = `status-dot ${state.connectionStatus === 'online' ? 'online' : state.connectionStatus === 'offline' ? 'offline' : 'connecting'}`;
     if (statusText) {
       statusText.textContent =
@@ -151,9 +154,30 @@
     `;
   }
 
+  function sunsetPosters(){
+    const lang=getLang(), ar=lang==='ar';
+    return '<div class="posters">'+['codenames','bahrain-deal','baloot','uno','memory-cards','mafia'].map(id=>{
+      const game=window.HubGames.catalog.find(item=>item.id===id);
+      const active=game.status==='playable';
+      const caption=active?(ar?'متاحة':'Playable'):(ar?'قريباً':'Coming soon');
+      return `<button type="button" class="poster" ${active?'data-play-game="'+id+'"':'disabled'}>
+       <img src="./art/manama/${id}.webp" alt=""><strong>${escapeHtml(game.name[lang])}</strong><span>${caption}</span></button>`;
+    }).join('')+'</div>';
+  }
+
+  function greeting(){
+    return (getLang()==='ar'?'أهلاً بعودتك، ':'Welcome back, ')+(state.profile?.displayName||state.playerName);
+  }
+  function sunsetHome(){
+    const icons=['M5 3v18l16-9z','M8 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8M1 21v-2a7 6 0 0 1 14 0v2zm14-17a4 4 0 0 1 0 8 7 7 0 0 0 0-8m1 9q7 0 7 8h-6q0-6-1-8','M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2'];
+    return `<div class="manama"><section class="bay">
+      <h1 id="greeting" dir="auto">${escapeHtml(greeting())}</h1><div class="sun-actions">
+      ${['quickPlay','createRoom','joinRoom'].map((action,i)=>`<button id="${['homeQuickPlayBtn','homeCreateRoomBtn','homeJoinRoomBtn'][i]}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="${i===2?'none':'currentColor'}" stroke="currentColor" stroke-linejoin="round" stroke-width="${i===2?2.4:1}"><path d="${icons[i]}"/></svg>${escapeHtml(t(action))}</button>`).join('')}
+      </div></section>${sunsetPosters()}</div>`;
+  }
   function renderHomeView() {
-    const style=document.documentElement.dataset.theme;
-    const featured = (style==='normal'?window.HubGames.catalog:[...window.HubGames.catalog].sort((x,y)=>['codenames','uno','mafia','memory-cards','bahrain-deal','baloot'].indexOf(x.id)-['codenames','uno','mafia','memory-cards','bahrain-deal','baloot'].indexOf(y.id))).map(renderGameCard).join('');
+    if(document.documentElement.dataset.theme==='sunset')return sunsetHome();
+    const featured=window.HubGames.catalog.map(renderGameCard).join('');
     const lang = getLang();
     const heroTitle = lang === 'ar' ? 'كل الألعاب.\nفي مكان واحد.' : 'Every game.\nOne place.';
     const heroDesc = lang === 'ar' ? 'اجمع أصدقاءك، خطط لحركتك، واصنعوا لحظات لا تُنسى حول الطاولة.' : 'Bring your friends, make your move, and create unforgettable moments around the table.';
@@ -171,7 +195,7 @@
         <section class="hub-hero">
           <div class="hub-hero__content">
             <div class="hub-kicker"><span class="hub-kicker__dot"></span> ${escapeHtml(tableOpen)}</div>
-            <h2 class="hub-hero__title">${style==='jade'?(lang==='ar'?'أهلاً بكم في نادي الألعاب':'Welcome to Cards Games Hub'):style==='paper'?(lang==='ar'?'ليلة الألعاب!':'Game night!'):lang === 'ar' ? 'كل الألعاب.<br><span>في مكان واحد.</span>' : 'Every game.<br><span>One place.</span>'}</h2>
+            <h2 class="hub-hero__title">${lang === 'ar' ? 'كل الألعاب.<br><span>في مكان واحد.</span>' : 'Every game.<br><span>One place.</span>'}</h2>
             <p class="hub-hero__desc">${escapeHtml(heroDesc)}</p>
             <div class="hub-hero__actions">
               <button class="btn btn--primary btn--lg" id="homeQuickPlayBtn">⚡ ${escapeHtml(t('quickPlay'))}</button>
@@ -251,6 +275,7 @@
   }
 
   function renderGamesView() {
+    if(document.documentElement.dataset.theme==='sunset')return sunsetPosters();
     return `
       <div class="view-panel">
         <div class="section-head">
@@ -629,7 +654,7 @@
     return `
       <div class="view-panel" style="max-width:680px;">
         <fieldset class="surface theme-select"><legend>${lang==='ar'?'مظهر المنصة':'Hub style'}</legend>
-        ${[['jade','Jade Table','طاولة اليشم'],['paper','Paper Club','نادي الورق'],['normal','Normal','العادي']].map(([id,en,ar])=>`<label><input type="radio" name="clubTheme" value="${id}" ${document.documentElement.dataset.theme===id?'checked':''}><span class="sample ${id}">♣ ♥ ♠</span>${lang==='ar'?ar:en}</label>`).join('')}
+        ${[['sunset','Bahrain Sunset','غروب البحرين'],['normal','Normal','العادي']].map(([id,en,ar])=>`<label><input type="radio" name="clubTheme" value="${id}" ${document.documentElement.dataset.theme===id?'checked':''}><span class="sample ${id}">♣ ♥ ♠</span>${lang==='ar'?ar:en}</label>`).join('')}
         </fieldset>
         <div class="surface" style="margin-bottom:18px;">
           <h3 style="margin:0 0 14px;">👤 ${escapeHtml(t('settingsProfile'))}</h3>
@@ -1110,7 +1135,7 @@
       pageEvent(document.getElementById('lbRefreshBtn'),'click',()=>loadScores(state.scoreGame||'all'));
     }
     if (route === 'settings') {
-      document.querySelectorAll('[name=clubTheme]').forEach(x=>x.onchange=()=>setClubTheme(x.value));
+      document.querySelectorAll('[name=clubTheme]').forEach(x=>x.onchange=()=>{setClubTheme(x.value);renderPage()});
       pageEvent(document.getElementById('settingsProfileForm'),'submit', (e) => {
         e.preventDefault();
         setPlayerName(document.getElementById('settingsNameInput')?.value || '');
@@ -1162,6 +1187,9 @@
   }
 
   function renderPage() {
+    document.body.dataset.route=state.route;
+    document.getElementById('sunLanguage').value=getLang();
+    document.querySelector('[data-i18n="navRooms"]').textContent=getLang()==='en'&&document.documentElement.dataset.theme==='sunset'?'Rooms':t('navRooms');
     const titleEl = document.getElementById('topbarTitle');
     if (titleEl) titleEl.textContent = getTitleForRoute(state.route);
 
@@ -1269,6 +1297,10 @@
   // ---------- Boot ----------
 
   function init() {
+    document.getElementById('sunLanguage').onchange=e=>{setLang(e.target.value);applyStaticTranslations();renderPage()};
+    const profile=document.getElementById('sidebarProfileBtn');
+    document.getElementById('sunLogin').onclick=()=>window.HubSocialViews.openAuthModal('login');
+    profile.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();profile.click()}};
     applyStaticTranslations();
 
     document.querySelectorAll('#navList .nav-item').forEach((btn) => {
