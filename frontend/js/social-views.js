@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const AVATAR_EMOJIS = ['🃏', '♠️', '♦️', '👑', '🦊', '🦁', '🦅', '🐺', '🎯', '⚡', '🔥', '🧠'];
+  const AVATAR_EMOJIS = clubTokens;
   const AVATAR_COLORS = ['#f59e0b', '#e11d48', '#2563eb', '#10b981', '#7c3aed', '#0891b2', '#ea580c', '#db2777'];
   const ACHIEVEMENT_META = {
     first_win: { en: '🏆 First Win', ar: '🏆 أول فوز' },
@@ -102,24 +102,23 @@
     const { state, setPlayerName } = window.HubState;
     const prof = state.profile || {};
     const statsList = Array.isArray(prof.stats) ? prof.stats : [];
-    const cnStats = statsList.find((s) => s.gameId === 'codenames') || {
-      gamesPlayed: 0,
-      wins: 0,
-      losses: 0,
-      bestStreak: 0,
-      achievements: [],
-    };
+    const totals = statsList.reduce((sum,row)=>{
+      for(const key of ['gamesPlayed','wins','losses']) sum[key]+=Number(row[key]||0);
+      sum.bestStreak=Math.max(sum.bestStreak,Number(row.bestStreak||0));
+      sum.achievements.push(...(row.achievements||[]));
+      return sum;
+    },{gamesPlayed:0,wins:0,losses:0,bestStreak:0,achievements:[]});
     const isGuest = !prof.username || prof.isGuest;
-    const xp = Number(cnStats.gamesPlayed || 0) * 100 + Number(cnStats.wins || 0) * 150;
+    const xp = Number(totals.gamesPlayed || 0) * 100 + Number(totals.wins || 0) * 150;
     const level = Math.floor(Math.sqrt(xp / 250)) + 1;
     const levelStart = Math.pow(level - 1, 2) * 250;
     const nextLevel = Math.pow(level, 2) * 250;
     const levelProgress = Math.max(0, Math.min(100, ((xp - levelStart) / Math.max(1, nextLevel - levelStart)) * 100));
-    const winRate = cnStats.gamesPlayed ? Math.round((cnStats.wins / cnStats.gamesPlayed) * 100) : 0;
+    const winRate = totals.gamesPlayed ? Math.round((totals.wins / totals.gamesPlayed) * 100) : 0;
     let selectedEmoji = prof.avatarEmoji || '🃏';
     let selectedColor = prof.avatarColor || '#f59e0b';
 
-    const achHtml = (cnStats.achievements || [])
+    const achHtml = (totals.achievements || [])
       .map((a) => `<span class="badge badge--gold">${esc((ACHIEVEMENT_META[a] && ACHIEVEMENT_META[a][lang]) || a)}</span>`)
       .join(' ');
 
@@ -127,7 +126,7 @@
       title: t('profileTitle'),
       bodyHtml: `
         <div class="profile-hero">
-          <div class="avatar avatar--lg" id="profPreviewAvatar" style="background:${esc(selectedColor)};">${esc(selectedEmoji)}</div>
+          <div class="avatar avatar--lg" id="profPreviewAvatar" style="background:${esc(selectedColor)};">${portrait(selectedEmoji)}</div>
           <div style="min-width:0;flex:1;">
             <div style="font-size:17px;font-weight:800;">${esc(prof.displayName || state.playerName)}</div>
             <div style="font-size:12.5px;color:var(--text-muted);">${prof.username ? '@' + esc(prof.username) : esc(t('continueAsGuest'))}</div>
@@ -138,10 +137,10 @@
         <div class="profile-progression"><div class="profile-progression__top"><div><span>PLAYER PROGRESSION</span><strong>Level ${level}</strong></div><b>${xp.toLocaleString()} XP</b></div><div class="profile-xp-track"><i style="width:${levelProgress.toFixed(1)}%"></i></div><div class="profile-progression__foot"><span>${Math.round(levelProgress)}% to Level ${level + 1}</span><span>${winRate}% win rate</span></div></div>
 
         <div class="stats-grid">
-          <div class="stat-box"><div class="stat-box__value">${cnStats.gamesPlayed}</div><div class="stat-box__label">${esc(t('gamesPlayedLabel'))}</div></div>
-          <div class="stat-box"><div class="stat-box__value" style="color:var(--accent-emerald);">${cnStats.wins}</div><div class="stat-box__label">${esc(t('winsLabel'))}</div></div>
-          <div class="stat-box"><div class="stat-box__value" style="color:var(--team-red);">${cnStats.losses}</div><div class="stat-box__label">${esc(t('lossesLabel'))}</div></div>
-          <div class="stat-box"><div class="stat-box__value" style="color:var(--accent-gold-light);">${cnStats.bestStreak}</div><div class="stat-box__label">${esc(t('streakLabel'))}</div></div>
+          <div class="stat-box"><div class="stat-box__value">${totals.gamesPlayed}</div><div class="stat-box__label">${esc(t('gamesPlayedLabel'))}</div></div>
+          <div class="stat-box"><div class="stat-box__value" style="color:var(--accent-emerald);">${totals.wins}</div><div class="stat-box__label">${esc(t('winsLabel'))}</div></div>
+          <div class="stat-box"><div class="stat-box__value" style="color:var(--team-red);">${totals.losses}</div><div class="stat-box__label">${esc(t('lossesLabel'))}</div></div>
+          <div class="stat-box"><div class="stat-box__value" style="color:var(--accent-gold-light);">${totals.bestStreak}</div><div class="stat-box__label">${esc(t('streakLabel'))}</div></div>
         </div>
 
         ${achHtml ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">${achHtml}</div>` : ''}
@@ -159,7 +158,7 @@
           <div class="field">
             <label>${esc(t('avatarLabel'))}</label>
             <div class="picker-row" id="emojiPicker">
-              ${AVATAR_EMOJIS.map((em) => `<button type="button" class="emoji-btn ${em === selectedEmoji ? 'is-active' : ''}" data-emoji="${em}">${em}</button>`).join('')}
+              ${AVATAR_EMOJIS.map((em) => `<button type="button" class="emoji-btn ${em === selectedEmoji ? 'is-active' : ''}" data-emoji="${em}">${portrait(em)}</button>`).join('')}
             </div>
           </div>
           <div class="field">
@@ -186,7 +185,7 @@
         modalEl.querySelectorAll('[data-emoji]').forEach((b) => {
           b.addEventListener('click', () => {
             selectedEmoji = b.getAttribute('data-emoji');
-            preview.textContent = selectedEmoji;
+            preview.innerHTML = portrait(selectedEmoji);
             modalEl.querySelectorAll('[data-emoji]').forEach((x) => x.classList.toggle('is-active', x === b));
           });
         });
@@ -270,7 +269,7 @@
               .map(
                 (p) => `
                 <div class="friend-row">
-                  <div class="avatar avatar--sm" style="background:${esc(p.avatarColor)};">${esc(p.avatarEmoji || '🃏')}</div>
+                  <div class="avatar avatar--sm" style="background:${esc(p.avatarColor)};">${portrait(p.avatarEmoji || '🃏')}</div>
                   <div class="friend-row__meta">
                     <div class="friend-row__name">${esc(p.displayName)} <span style="font-size:12px;color:var(--text-muted);font-weight:500;">@${esc(p.username)}</span></div>
                     <div class="friend-row__sub">${esc(p.playerCode || '')}</div>
@@ -301,7 +300,7 @@
                     : t('offline');
             return `
               <div class="friend-row">
-                <div class="avatar" style="background:${esc(f.avatarColor)};">${esc(f.avatarEmoji || '🃏')}</div>
+                <div class="avatar" style="background:${esc(f.avatarColor)};">${portrait(f.avatarEmoji || '🃏')}</div>
                 <div class="friend-row__meta">
                   <div class="friend-row__name">
                     <span>${esc(f.displayName)}</span>
@@ -337,7 +336,7 @@
       .map(
         (r) => `
         <div class="friend-row">
-          <div class="avatar avatar--sm" style="background:${esc(r.avatarColor)};">${esc(r.avatarEmoji || '🃏')}</div>
+          <div class="avatar avatar--sm" style="background:${esc(r.avatarColor)};">${portrait(r.avatarEmoji || '🃏')}</div>
           <div class="friend-row__meta">
             <div class="friend-row__name">${esc(r.displayName)}</div>
             <div class="friend-row__sub">@${esc(r.username || '')}</div>
@@ -355,7 +354,7 @@
       .map(
         (r) => `
         <div class="friend-row">
-          <div class="avatar avatar--sm" style="background:${esc(r.avatarColor)};">${esc(r.avatarEmoji || '🃏')}</div>
+          <div class="avatar avatar--sm" style="background:${esc(r.avatarColor)};">${portrait(r.avatarEmoji || '🃏')}</div>
           <div class="friend-row__meta">
             <div class="friend-row__name">${esc(r.displayName)}</div>
             <div class="friend-row__sub">@${esc(r.username || '')}</div>
@@ -415,26 +414,16 @@
     const esc = window.HubUI.escapeHtml;
     const rows = window.HubState.state.leaderboard || [];
 
-    if (!rows.length) {
-      return `
-        <div class="view-panel">
-          <div class="empty-state" style="max-width:620px;margin:24px auto;">
-            <div class="empty-state__icon">🏆</div>
-            <h2 class="empty-state__title">${esc(t('leaderboardTitle'))}</h2>
-            <p class="empty-state__desc">${esc(t('noLeaderboardYet'))}</p>
-            <button class="btn btn--ghost btn--sm" id="lbRefreshBtn">🔄 ${esc(t('refresh'))}</button>
-          </div>
-        </div>
-      `;
-    }
-
-    return `
-      <div class="view-panel">
-        <div class="surface" style="overflow-x:auto;">
-          <div class="section-head">
-            <h2 class="section-head__title">🏆 ${esc(t('leaderboardTitle'))} — Codenames</h2>
-            <button class="btn btn--ghost btn--sm" id="lbRefreshBtn">🔄 ${esc(t('refresh'))}</button>
-          </div>
+    const {scoreGame='all',scoreStatus}=window.HubState.state;
+    const ar=window.HubI18n.getLang()==='ar';
+    const header=`<div class="view-panel"><section class="surface">
+       <div class="score-head"><h2>🏆 ${esc(t('leaderboardTitle'))}</h2>
+       <select class="input" id="lbFilter" aria-label="${ar?'اللعبة':'Game'}">
+       ${[['all',ar?'كل الألعاب':'All games'],['mafia',ar?'مافيا':'Mafia'],['codenames',ar?'الأسماء الرمزية':'Codenames'],['uno',ar?'أونو · بيبر بوب':'UNO · Paper Pop']].map(([v,label])=>`<option value="${v}" ${scoreGame===v?'selected':''}>${label}</option>`).join('')}
+       </select><button class="btn btn--ghost" id="lbRefreshBtn">${esc(t('refresh'))}</button></div>
+       <p class="score-info">${ar?'أفضل ٢٥ حسب الانتصارات ثم أفضل سلسلة في لعبة واحدة ثم أقل عدد مباريات.':'Top 25 by wins, then best streak in one game, then fewest matches.'}</p></section>`;
+    if(!rows.length) return header+`<div class="empty-state" role="status">${scoreStatus==='loading'?(ar?'جارٍ التحميل…':'Loading…'):scoreStatus==='error'?(ar?'تعذّر تحميل النتائج. أعد المحاولة.':'Could not load scores. Try refreshing.'):esc(t('noLeaderboardYet'))}</div></div>`;
+    return `${header}<div class="surface" style="overflow-x:auto">
           <table class="lb-table">
             <thead>
               <tr>
@@ -456,7 +445,7 @@
                       <td><strong>${medal}</strong></td>
                       <td>
                         <div style="display:flex;align-items:center;gap:10px;">
-                          <div class="avatar avatar--sm" style="background:${esc(r.avatarColor)};">${esc(r.avatarEmoji || '🃏')}</div>
+                          <div class="avatar avatar--sm" style="background:${esc(r.avatarColor)};">${portrait(r.avatarEmoji || '🃏')}</div>
                           <div>
                             <div style="font-weight:700;">${esc(r.displayName)}</div>
                             <div style="font-size:11.5px;color:var(--text-muted);">${r.username ? '@' + esc(r.username) : esc(r.playerCode || '')}</div>

@@ -30,7 +30,7 @@
     const statusText = document.getElementById('sidebarStatusText');
     if (avatar) {
       const prof = state.profile;
-      avatar.textContent = (prof && prof.avatarEmoji) ? prof.avatarEmoji : (state.playerName || 'P').slice(0, 1).toUpperCase();
+      avatar.innerHTML = portrait(prof?.avatarEmoji);
       avatar.style.background = (prof && prof.avatarColor) ? prof.avatarColor : 'linear-gradient(135deg, #f59e0b, #d97706)';
     }
     const authBtn = document.getElementById('topbarAuthBtn');
@@ -102,7 +102,7 @@
     setActiveNav(route);
     closeMobileSidebar();
     if (route === 'friends' && socket.isConnected()) { socket.request('friends:overview').then(() => renderPage()); }
-    if (route === 'leaderboard' && socket.isConnected()) { socket.request('leaderboard:get', { gameId: 'codenames' }).then(() => renderPage()); }
+    if (route === 'leaderboard') loadScores(state.scoreGame || 'all');
     renderPage();
   }
 
@@ -152,7 +152,8 @@
   }
 
   function renderHomeView() {
-    const featured = window.HubGames.catalog.map(renderGameCard).join('');
+    const style=document.documentElement.dataset.theme;
+    const featured = (style==='normal'?window.HubGames.catalog:[...window.HubGames.catalog].sort((x,y)=>['codenames','uno','mafia','memory-cards','bahrain-deal','baloot'].indexOf(x.id)-['codenames','uno','mafia','memory-cards','bahrain-deal','baloot'].indexOf(y.id))).map(renderGameCard).join('');
     const lang = getLang();
     const heroTitle = lang === 'ar' ? 'كل الألعاب.\nفي مكان واحد.' : 'Every game.\nOne place.';
     const heroDesc = lang === 'ar' ? 'اجمع أصدقاءك، خطط لحركتك، واصنعوا لحظات لا تُنسى حول الطاولة.' : 'Bring your friends, make your move, and create unforgettable moments around the table.';
@@ -170,7 +171,7 @@
         <section class="hub-hero">
           <div class="hub-hero__content">
             <div class="hub-kicker"><span class="hub-kicker__dot"></span> ${escapeHtml(tableOpen)}</div>
-            <h2 class="hub-hero__title">${lang === 'ar' ? 'كل الألعاب.<br><span>في مكان واحد.</span>' : 'Every game.<br><span>One place.</span>'}</h2>
+            <h2 class="hub-hero__title">${style==='jade'?(lang==='ar'?'أهلاً بكم في نادي الألعاب':'Welcome to Cards Games Hub'):style==='paper'?(lang==='ar'?'ليلة الألعاب!':'Game night!'):lang === 'ar' ? 'كل الألعاب.<br><span>في مكان واحد.</span>' : 'Every game.<br><span>One place.</span>'}</h2>
             <p class="hub-hero__desc">${escapeHtml(heroDesc)}</p>
             <div class="hub-hero__actions">
               <button class="btn btn--primary btn--lg" id="homeQuickPlayBtn">⚡ ${escapeHtml(t('quickPlay'))}</button>
@@ -349,7 +350,7 @@
       .map(
         (p) => `
         <div class="player-chip ${p.id === youId ? 'is-you' : ''} ${p.connected ? '' : 'is-offline'}">
-          <div class="avatar avatar--sm" style="background:${escapeHtml(p.avatarColor)};">${escapeHtml((p.name || 'P').slice(0, 1))}</div>
+          <div class="avatar avatar--sm" style="background:${escapeHtml(p.avatarColor)};">${portrait(p.avatarEmoji)}</div>
           <div class="player-chip__meta">
             <div class="player-chip__name">
               <span>${escapeHtml(p.name)}</span>
@@ -402,7 +403,7 @@
           const online = f.status && f.status !== 'offline';
           return `
             <div class="lobby-friend-row">
-              <div class="avatar avatar--sm" style="background:${escapeHtml(f.avatarColor || '#475569')};">${escapeHtml(f.avatarEmoji || '🃏')}</div>
+              <div class="avatar avatar--sm" style="background:${escapeHtml(f.avatarColor || '#475569')};">${portrait(f.avatarEmoji)}</div>
               <div class="lobby-friend-row__meta">
                 <strong>${escapeHtml(f.displayName || f.username || 'Friend')}</strong>
                 <span>@${escapeHtml(f.username || '')} · ${escapeHtml(online ? t('online') : t('offline'))}</span>
@@ -627,6 +628,9 @@
     const lang = getLang();
     return `
       <div class="view-panel" style="max-width:680px;">
+        <fieldset class="surface theme-select"><legend>${lang==='ar'?'مظهر المنصة':'Hub style'}</legend>
+        ${[['jade','Jade Table','طاولة اليشم'],['paper','Paper Club','نادي الورق'],['normal','Normal','العادي']].map(([id,en,ar])=>`<label><input type="radio" name="clubTheme" value="${id}" ${document.documentElement.dataset.theme===id?'checked':''}><span class="sample ${id}">♣ ♥ ♠</span>${lang==='ar'?ar:en}</label>`).join('')}
+        </fieldset>
         <div class="surface" style="margin-bottom:18px;">
           <h3 style="margin:0 0 14px;">👤 ${escapeHtml(t('settingsProfile'))}</h3>
           <form id="settingsProfileForm" style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -870,39 +874,55 @@
 
   // ---------- Bind Page Events ----------
 
+  let scoreRequest=0;
+  async function loadScores(gameId){
+    const seq=++scoreRequest;
+    state.scoreGame=gameId;
+    state.scoreStatus='loading';
+    state.leaderboard=[];
+    renderPage();
+    try{
+      const res=await socket.request('leaderboard:get',{gameId});
+      if(seq!==scoreRequest)return;
+      if(!res?.ok)throw Error();
+      state.leaderboard=res.rows;
+      state.scoreStatus='ready';
+    }catch{if(seq!==scoreRequest)return;state.scoreStatus='error'}
+    if(state.route==='leaderboard')renderPage();
+  }
   function bindPageEvents() {
     const route = state.route;
 
     // Playable game card buttons
     document.querySelectorAll('[data-play-game]').forEach((btn) => {
-      btn.addEventListener('click', () => openCreateRoomModal(btn.getAttribute('data-play-game')));
+      pageEvent(btn,'click', () => openCreateRoomModal(btn.getAttribute('data-play-game')));
     });
 
     if (route === 'home') {
-      document.getElementById('homeQuickPlayBtn')?.addEventListener('click', doQuickPlay);
-      document.getElementById('tileQuickPlay')?.addEventListener('click', doQuickPlay);
-      document.getElementById('homeCreateRoomBtn')?.addEventListener('click', () => openCreateRoomModal('codenames'));
-      document.getElementById('tileCreateRoom')?.addEventListener('click', () => openCreateRoomModal('codenames'));
-      document.getElementById('homeJoinRoomBtn')?.addEventListener('click', () => openJoinRoomModal());
-      document.getElementById('tileJoinRoom')?.addEventListener('click', () => openJoinRoomModal());
-      document.getElementById('homeBrowseRoomsBtn')?.addEventListener('click', () => navigate('rooms'));
-      document.getElementById('tileBrowseRooms')?.addEventListener('click', () => navigate('rooms'));
-      document.getElementById('homeAllGamesBtn')?.addEventListener('click', () => navigate('games'));
+      pageEvent(document.getElementById('homeQuickPlayBtn'),'click', doQuickPlay);
+      pageEvent(document.getElementById('tileQuickPlay'),'click', doQuickPlay);
+      pageEvent(document.getElementById('homeCreateRoomBtn'),'click', () => openCreateRoomModal('codenames'));
+      pageEvent(document.getElementById('tileCreateRoom'),'click', () => openCreateRoomModal('codenames'));
+      pageEvent(document.getElementById('homeJoinRoomBtn'),'click', () => openJoinRoomModal());
+      pageEvent(document.getElementById('tileJoinRoom'),'click', () => openJoinRoomModal());
+      pageEvent(document.getElementById('homeBrowseRoomsBtn'),'click', () => navigate('rooms'));
+      pageEvent(document.getElementById('tileBrowseRooms'),'click', () => navigate('rooms'));
+      pageEvent(document.getElementById('homeAllGamesBtn'),'click', () => navigate('games'));
     }
 
     if (route === 'play') {
-      document.getElementById('resumeRoomBtn')?.addEventListener('click', () => {
+      pageEvent(document.getElementById('resumeRoomBtn'),'click', () => {
         if (!state.currentRoom) return;
         navigate(state.currentRoom.status === 'playing' || state.currentRoom.status === 'ended' ? 'game' : 'lobby');
       });
-      document.getElementById('playQuickPlay')?.addEventListener('click', doQuickPlay);
-      document.getElementById('playCreateRoom')?.addEventListener('click', () => openCreateRoomModal('codenames'));
-      document.getElementById('playJoinRoom')?.addEventListener('click', () => openJoinRoomModal());
-      document.getElementById('playBrowseRooms')?.addEventListener('click', () => navigate('rooms'));
+      pageEvent(document.getElementById('playQuickPlay'),'click', doQuickPlay);
+      pageEvent(document.getElementById('playCreateRoom'),'click', () => openCreateRoomModal('codenames'));
+      pageEvent(document.getElementById('playJoinRoom'),'click', () => openJoinRoomModal());
+      pageEvent(document.getElementById('playBrowseRooms'),'click', () => navigate('rooms'));
     }
 
     if (route === 'rooms') {
-      document.getElementById('refreshRoomsBtn')?.addEventListener('click', async () => {
+      pageEvent(document.getElementById('refreshRoomsBtn'),'click', async () => {
         const res = await socket.request('rooms:list');
         if (res.ok) {
           state.publicRooms = res.rooms || [];
@@ -911,13 +931,13 @@
           toast(res.error, 'error');
         }
       });
-      document.getElementById('roomsJoinCodeBtn')?.addEventListener('click', () => openJoinRoomModal());
-      document.getElementById('roomsCreateBtn')?.addEventListener('click', () => openCreateRoomModal('codenames'));
-      document.getElementById('emptyQuickPlayBtn')?.addEventListener('click', doQuickPlay);
-      document.getElementById('emptyCreateRoomBtn')?.addEventListener('click', () => openCreateRoomModal('codenames'));
+      pageEvent(document.getElementById('roomsJoinCodeBtn'),'click', () => openJoinRoomModal());
+      pageEvent(document.getElementById('roomsCreateBtn'),'click', () => openCreateRoomModal('codenames'));
+      pageEvent(document.getElementById('emptyQuickPlayBtn'),'click', doQuickPlay);
+      pageEvent(document.getElementById('emptyCreateRoomBtn'),'click', () => openCreateRoomModal('codenames'));
 
       document.querySelectorAll('[data-join-public]').forEach((btn) => {
-        btn.addEventListener('click', () => {
+        pageEvent(btn,'click', () => {
           const code = btn.getAttribute('data-join-public');
           const hasPw = btn.getAttribute('data-has-password') === '1';
           if (hasPw) {
@@ -930,7 +950,7 @@
     }
 
     if (route === 'lobby') {
-      document.getElementById('lobbyReturnGameBtn')?.addEventListener('click', () => {
+      pageEvent(document.getElementById('lobbyReturnGameBtn'),'click', () => {
         if (state.currentRoom?.game) navigate('game');
       });
 
@@ -943,7 +963,7 @@
       }
 
       document.querySelectorAll('[data-lobby-invite-friend]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
+        pageEvent(btn,'click', async () => {
           const toUserId = btn.getAttribute('data-lobby-invite-friend');
           const currentRoom = state.currentRoom;
           if (!currentRoom) return;
@@ -958,14 +978,14 @@
         });
       });
 
-      document.getElementById('lobbyCopyCodeBtn')?.addEventListener('click', async () => {
+      pageEvent(document.getElementById('lobbyCopyCodeBtn'),'click', async () => {
         if (state.currentRoom && (await copyText(state.currentRoom.code))) {
           toast(t('copied'), 'success');
         }
       });
 
       document.querySelectorAll('[data-select-team]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
+        pageEvent(btn,'click', async () => {
           const team = btn.getAttribute('data-select-team');
           const role = btn.getAttribute('data-select-role');
           const res = await socket.request('room:select', { team, role });
@@ -974,7 +994,7 @@
       });
 
       document.querySelectorAll('[data-kick-id]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
+        pageEvent(btn,'click', async () => {
           const playerId = btn.getAttribute('data-kick-id');
           const res = await socket.request('room:kick', { playerId });
           if (!res.ok) toast(res.error, 'error');
@@ -982,34 +1002,34 @@
       });
 
       document.getElementById('lobbyLangToggle')?.querySelectorAll('button').forEach((btn) => {
-        btn.addEventListener('click', async () => {
+        pageEvent(btn,'click', async () => {
           const res = await socket.request('room:settings', { language: btn.getAttribute('data-rlang') });
           if (!res.ok) toast(res.error, 'error');
         });
       });
 
-      document.getElementById('lobbyToggleReadyBtn')?.addEventListener('click', async () => {
+      pageEvent(document.getElementById('lobbyToggleReadyBtn'),'click', async () => {
         const me = state.currentRoom?.players.find((p) => p.id === state.currentRoom.youId);
         const res = await socket.request('room:select', { ready: !(me && me.ready) });
         if (!res.ok) toast(res.error, 'error');
       });
 
-      document.getElementById('lobbyStartGameBtn')?.addEventListener('click', async () => {
+      pageEvent(document.getElementById('lobbyStartGameBtn'),'click', async () => {
         const res = await socket.request('game:start');
         if (!res.ok) toast(res.error, 'error');
       });
 
-      document.getElementById('lobbyLeaveBtn')?.addEventListener('click', leaveCurrentRoom);
+      pageEvent(document.getElementById('lobbyLeaveBtn'),'click', leaveCurrentRoom);
     }
 
     
     if (route === 'friends') {
-      document.getElementById('friendsAuthBtn')?.addEventListener('click', () => window.HubSocialViews.openAuthModal('register'));
-      document.getElementById('friendsRefreshBtn')?.addEventListener('click', async () => {
+      pageEvent(document.getElementById('friendsAuthBtn'),'click', () => window.HubSocialViews.openAuthModal('register'));
+      pageEvent(document.getElementById('friendsRefreshBtn'),'click', async () => {
         await socket.request('friends:overview');
         renderPage();
       });
-      document.getElementById('friendSearchForm')?.addEventListener('submit', async (e) => {
+      pageEvent(document.getElementById('friendSearchForm'),'submit', async (e) => {
         e.preventDefault();
         const q = document.getElementById('friendSearchInput')?.value || '';
         const res = await socket.request('friends:search', { query: q });
@@ -1018,7 +1038,7 @@
         renderPage();
       });
       document.querySelectorAll('[data-add-friend]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
+        pageEvent(btn,'click', async () => {
           const res = await socket.request('friends:add', { targetUserId: btn.getAttribute('data-add-friend') });
           if (!res.ok) return toast(res.error, 'error');
           toast(t('requestSent'), 'success');
@@ -1027,7 +1047,7 @@
         });
       });
       document.querySelectorAll('[data-accept-req]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
+        pageEvent(btn,'click', async () => {
           const res = await socket.request('friends:respond', {
             friendshipId: btn.getAttribute('data-accept-req'),
             action: 'accept',
@@ -1038,7 +1058,7 @@
         });
       });
       document.querySelectorAll('[data-decline-req]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
+        pageEvent(btn,'click', async () => {
           const res = await socket.request('friends:respond', {
             friendshipId: btn.getAttribute('data-decline-req'),
             action: 'decline',
@@ -1049,7 +1069,7 @@
         });
       });
       document.querySelectorAll('[data-remove-friend]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
+        pageEvent(btn,'click', async () => {
           const res = await socket.request('friends:remove', {
             friendshipId: btn.getAttribute('data-remove-friend'),
             otherUserId: btn.getAttribute('data-other-id'),
@@ -1059,7 +1079,7 @@
         });
       });
       document.querySelectorAll('[data-invite-friend]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
+        pageEvent(btn,'click', async () => {
           if (!state.currentRoom) return;
           const res = await socket.request('invite:send', {
             toUserId: btn.getAttribute('data-invite-friend'),
@@ -1070,7 +1090,7 @@
         });
       });
       document.querySelectorAll('[data-join-invite]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
+        pageEvent(btn,'click', async () => {
           const invId = btn.getAttribute('data-invite-id');
           const code = btn.getAttribute('data-join-invite');
           await socket.request('invite:dismiss', { inviteId: invId });
@@ -1078,7 +1098,7 @@
         });
       });
       document.querySelectorAll('[data-dismiss-invite]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
+        pageEvent(btn,'click', async () => {
           await socket.request('invite:dismiss', { inviteId: btn.getAttribute('data-dismiss-invite') });
           renderPage();
         });
@@ -1086,14 +1106,12 @@
     }
 
     if (route === 'leaderboard') {
-      document.getElementById('lbRefreshBtn')?.addEventListener('click', async () => {
-        await socket.request('leaderboard:get', { gameId: 'codenames' });
-        renderPage();
-      });
+      pageEvent(document.getElementById('lbFilter'),'change',e=>loadScores(e.target.value));
+      pageEvent(document.getElementById('lbRefreshBtn'),'click',()=>loadScores(state.scoreGame||'all'));
     }
-
     if (route === 'settings') {
-      document.getElementById('settingsProfileForm')?.addEventListener('submit', (e) => {
+      document.querySelectorAll('[name=clubTheme]').forEach(x=>x.onchange=()=>setClubTheme(x.value));
+      pageEvent(document.getElementById('settingsProfileForm'),'submit', (e) => {
         e.preventDefault();
         setPlayerName(document.getElementById('settingsNameInput')?.value || '');
         updateSidebarProfile();
@@ -1101,36 +1119,36 @@
       });
 
       document.getElementById('settingsLangToggle')?.querySelectorAll('button').forEach((btn) => {
-        btn.addEventListener('click', () => {
+        pageEvent(btn,'click', () => {
           setLang(btn.getAttribute('data-slang'));
           applyStaticTranslations();
           renderPage();
         });
       });
 
-      document.getElementById('settingsSoundCheck')?.addEventListener('change', (e) => {
+      pageEvent(document.getElementById('settingsSoundCheck'),'change', (e) => {
         setSoundEnabled(e.target.checked);
       });
 
-      document.getElementById('settingsServerForm')?.addEventListener('submit', (e) => {
+      pageEvent(document.getElementById('settingsServerForm'),'submit', (e) => {
         e.preventDefault();
         setServerUrlOverride(document.getElementById('settingsServerInput')?.value || '');
         toast(t('serverSaved'), 'info');
         socket.connect();
       });
 
-      document.getElementById('settingsServerResetBtn')?.addEventListener('click', () => {
+      pageEvent(document.getElementById('settingsServerResetBtn'),'click', () => {
         setServerUrlOverride('');
         const input = document.getElementById('settingsServerInput');
         if (input) input.value = getServerUrl();
         toast(t('serverSaved'), 'info');
         socket.connect();
       });
-      document.getElementById('deleteAccountBtn')?.addEventListener('click', () => {
+      pageEvent(document.getElementById('deleteAccountBtn'),'click', () => {
         openModal({ title: 'Permanently delete account?', bodyHtml: `<p>This deletes your account and profile permanently. Enter <strong>DELETE</strong> to confirm.</p><input class="input" id="deleteAccountConfirm" placeholder="Type DELETE" autocomplete="off" /><div class="modal__actions"><button class="btn btn--ghost" id="cancelDeleteAccount" type="button">Cancel</button><button class="btn btn--danger" id="confirmDeleteAccount" type="button" disabled>Delete permanently</button></div>`, onMount(modalEl) {
           const input = modalEl.querySelector('#deleteAccountConfirm');
           const confirm = modalEl.querySelector('#confirmDeleteAccount');
-          input?.addEventListener('input', () => { confirm.disabled = input.value.trim() !== 'DELETE'; });
+          pageEvent(input,'input', () => { confirm.disabled = input.value.trim() !== 'DELETE'; });
           modalEl.querySelector('#cancelDeleteAccount')?.addEventListener('click', closeModal);
           confirm?.addEventListener('click', async () => {
             confirm.disabled = true; confirm.textContent = 'Deleting…';
@@ -1164,7 +1182,8 @@
       default: html = renderHomeView();
     }
 
-    container.innerHTML = html;
+    const context=[state.route,getLang(),...(['game','lobby'].includes(state.route)?[state.currentRoom?.code,state.currentRoom?.gameId,state.currentRoom?.youId]:[])].join('/');
+    if(!drawClubPage(container,context,html,state.currentRoom?.game?.rev))return;
     bindPageEvents();
     if(state.currentRoom?.gameId==='uno' && ['game','lobby'].includes(state.route))
       PaperPop.bind(state.currentRoom,socket,toast,renderPage,leaveCurrentRoom);

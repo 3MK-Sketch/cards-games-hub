@@ -218,6 +218,8 @@
     }
     data.room.offset=Date.parse(data.room.serverTime)-Date.now();
     const enriched = applyPresenceOverlay(data.room);
+    const prev=window.HubState.state.currentRoom;
+    if(enriched.status==='ended' && (prev?.code!==code||prev?.status!=='ended'))refreshProfile().catch(console.warn);
     emitLocal('room:state', enriched);
     return { ok: true, room: enriched };
   }
@@ -593,8 +595,7 @@
             p_game_id: payload.gameId || 'codenames',
           });
           if (error) return { ok: false, error: error.message };
-          window.HubState.state.leaderboard = Array.isArray(data) ? data : [];
-          return { ok: true, rows: window.HubState.state.leaderboard };
+          return { ok: true, rows: Array.isArray(data) ? data : [] };
         }
 
         // ---- Rooms & Game ----

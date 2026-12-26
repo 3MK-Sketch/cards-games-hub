@@ -214,7 +214,7 @@
           <div class="cn-mini-player ${p.connected ? '' : 'is-offline'}">
             <div class="cn-mini-player__left">
               <span>${teamDot}</span>
-              <span class="cn-mini-player__name">${esc(p.name)}${p.id === room.youId ? ` (${esc(t('you'))})` : ''}</span>
+              <span class="cn-mini-player__name">${portrait(p.avatarEmoji)} ${esc(p.name)}${p.id === room.youId ? ` (${esc(t('you'))})` : ''}</span>
             </div>
             <span>${roleIcon}${p.connected ? '' : ' ⚠️'}</span>
           </div>
@@ -315,7 +315,7 @@
     setTimeout(() => {
       const form = document.getElementById('cnClueForm');
       if (form) {
-        form.addEventListener('submit', (e) => {
+        pageEvent(form,'submit', (e) => {
           e.preventDefault();
           const word = document.getElementById('cnClueWord')?.value || '';
           const count = document.getElementById('cnClueCount')?.value || '1';
@@ -324,37 +324,38 @@
       }
 
       const endTurnBtn = document.getElementById('cnEndTurnBtn');
-      if (endTurnBtn) endTurnBtn.addEventListener('click', handlers.onEndTurn);
+      if (endTurnBtn) pageEvent(endTurnBtn,'click', handlers.onEndTurn);
 
+      document.querySelectorAll('#cnBoard .cn-card:not(.is-clickable)').forEach(btn=>btn.onclick=null);
       document.querySelectorAll('#cnBoard .cn-card.is-clickable').forEach((btn) => {
-        btn.addEventListener('click', () => {
+        pageEvent(btn,'click', () => {
           const idx = Number.parseInt(btn.getAttribute('data-card-index'), 10);
           handlers.onReveal(idx);
         });
       });
 
       const copyBtn = document.getElementById('cnCopyCodeBtn');
-      if (copyBtn) copyBtn.addEventListener('click', () => handlers.onCopyCode(room.code));
+      if (copyBtn) pageEvent(copyBtn,'click', () => handlers.onCopyCode(room.code));
 
       const leaveSide = document.getElementById('cnLeaveSideBtn');
-      if (leaveSide) leaveSide.addEventListener('click', handlers.onLeave);
+      if (leaveSide) pageEvent(leaveSide,'click', handlers.onLeave);
 
       const leaveWin = document.getElementById('cnLeaveGameBtn');
-      if (leaveWin) leaveWin.addEventListener('click', handlers.onLeave);
+      if (leaveWin) pageEvent(leaveWin,'click', handlers.onLeave);
 
       const newGameBtn = document.getElementById('cnNewGameBtn');
-      if (newGameBtn) newGameBtn.addEventListener('click', handlers.onNewGame);
+      if (newGameBtn) pageEvent(newGameBtn,'click', handlers.onNewGame);
 
       const backLobby = document.getElementById('cnBackLobbyBtn');
-      if (backLobby) backLobby.addEventListener('click', handlers.onReturnLobby);
+      if (backLobby) pageEvent(backLobby,'click', handlers.onReturnLobby);
 
       const backLobbySide = document.getElementById('cnBackLobbySideBtn');
-      if (backLobbySide) backLobbySide.addEventListener('click', handlers.onReturnLobby);
+      if (backLobbySide) pageEvent(backLobbySide,'click', handlers.onReturnLobby);
 
       const langToggle = document.getElementById('cnBoardLangToggle');
       if (langToggle) {
         langToggle.querySelectorAll('button').forEach((b) => {
-          b.addEventListener('click', () => {
+          pageEvent(b,'click', () => {
             handlers.onChangeLanguage(b.getAttribute('data-blang'));
           });
         });

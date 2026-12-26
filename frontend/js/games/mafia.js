@@ -71,7 +71,7 @@ window.Mafia = (() => {
       (_, i) => {
         const p = r.players[i];
         return p
-          ? `<div>${face(i)}<b>${e(p.name)} ${p.isHost ? "♛" : ""}${p.id === r.youId ? t(" · You", " · أنت") : ""}</b><span style="color:${p.connected === false ? "gray" : "#54dda2"}">●</span>${h && !p.isHost ? '<button data-kick-id="' + p.id + '">×</button>' : ""}</div>`
+          ? `<div>${portrait(p.avatarEmoji)}<b>${e(p.name)} ${p.isHost ? "♛" : ""}${p.id === r.youId ? t(" · You", " · أنت") : ""}</b><span style="color:${p.connected === false ? "gray" : "#54dda2"}">●</span>${h && !p.isHost ? '<button data-kick-id="' + p.id + '">×</button>' : ""}</div>`
           : '<div class="vac">＋ ' + t("Open seat", "مقعد متاح") + "</div>";
       },
     ).join("")}</div>
@@ -136,7 +136,7 @@ ${ids
             (g.role === "Doctor" ||
               (g.role === "Detective" && id !== u) ||
               (g.role === "Mafia" && g.cards?.[id] !== "Mafia"))));
-    return `<button style="left:${50 + 41 * Math.sin(a)}%;top:${51 + 38 * Math.cos(a)}%" class="mfSeat ${out ? "out" : ""} ${g.choice === id ? "chosen" : ""}" ${p === "discussion" && !dead && !out && id !== u ? 'data-mf="accuse" data-v="' + e(t("I suspect ", "أشك في ") + g.names[id]) + '"' : can ? 'data-mf="choose" data-v="' + id + '"' : "disabled"}>${face(i)}<b>${name(id)}${id === u ? t(" · You", " · أنت") : ""}</b>${out ? "✝ " : ""}${role(g.cards?.[id]) || ""}</button>`;
+    return `<button style="left:${50 + 41 * Math.sin(a)}%;top:${51 + 38 * Math.cos(a)}%" class="mfSeat ${out ? "out" : ""} ${g.choice === id ? "chosen" : ""}" ${p === "discussion" && !dead && !out && id !== u ? 'data-mf="accuse" data-v="' + e(t("I suspect ", "أشك في ") + g.names[id]) + '"' : can ? 'data-mf="choose" data-v="' + id + '"' : "disabled"}>${portrait(r.players.find(x=>x.id===id)?.avatarEmoji)}<b>${name(id)}${id === u ? t(" · You", " · أنت") : ""}</b>${out ? "✝ " : ""}${role(g.cards?.[id]) || ""}</button>`;
   })
   .join("")}</div>
 <div class="mfBar">${g.choice ? t("Selected", "الاختيار") + " · " + (name(g.choice) || "✓") : ""}${!dead && p === "discussion" ? btn("choose", t("Ready to vote", "جاهز للتصويت"), "ready") : !dead && p === "vote" && r.options.skip ? btn("choose", t("Skip", "تخطي"), "skip") : ""}</div>
@@ -168,9 +168,11 @@ ${(g.notes || []).map(([x, d, y, z]) => "<p>" + d + " · " + name(x) + " → " +
 ${chat ? "<div>" + ["👍", "👎", "🤔"].map((x) => btn("chat", x, x)).join("") + '</div><form id="mfChat"><input class="input" maxlength="240" required value="' + e(draft) + '"><button>' + t("Send", "إرسال") + "</button></form>" : ""}</section></div>
 <div id="mfCard" ${shown ? "" : "hidden"}><button data-mf="card"><b>${role(g.role)} · ×</b><div style="background-position:${(roles.indexOf(g.role) * 100) / 3}% center"></div></button></div></div>`;
   }
+  let timer;
   function bind(r, s, toast, leave) {
     const root = document.querySelector(".mf"),
       g = r.game;
+    clearTimeout(timer);
     if (!root) return;
     const send = async (action, value) => {
       const z = await s.request("mafia", { action, value, rev: g?.rev });
@@ -214,7 +216,8 @@ ${chat ? "<div>" + ["👍", "👎", "🤔"].map((x) => btn("chat", x, x)).join("
     if (!g || !root.querySelector("#mfMsgs")) return;
     const form = root.querySelector("form"),
       msgs = root.querySelector("#mfMsgs");
-    msgs.scrollTop = msgs.scrollHeight;
+    if(!msgs._loaded || msgs.scrollTop + msgs.clientHeight >= msgs.scrollHeight - 65) msgs.scrollTop = msgs.scrollHeight;
+    msgs._loaded=true;
     if (form) {
       let input = form.querySelector("input");
       input.oninput = () => (draft = input.value);
@@ -243,7 +246,7 @@ ${chat ? "<div>" + ["👍", "👎", "🤔"].map((x) => btn("chat", x, x)).join("
       );
       el.textContent = Math.max(0, n);
       if (n <= 0) send("tick");
-      setTimeout(clock, n <= 0 ? 3000 : 500);
+      timer=setTimeout(clock, n <= 0 ? 3000 : 500);
     }
     clock();
   }

@@ -2,7 +2,7 @@ window.PaperPop=(()=>{
  const modes=['Classic','Flip','No Mercy'], animals=['🦁','🐧','🐰','🦊','🐼','🐸','🐯','🐨','🐶','🐱'];
  const colors=['Red','Yellow','Green','Blue'], signs=['●','▲','■','◆'];
  const pref=(r,k)=>Number(localStorage.getItem('pop.'+r.youId+k))||0;
- const title=(p,r,e)=>animals[r.players.indexOf(p)]+' '+e(p.name);
+ const title=(p,r,e)=>portrait(p?.avatarEmoji)+' '+e(p?.name||'—');
  const baseRules=(m,ar)=>ar?
  'طابق اللون أو الرمز أو رمز البطاقة السابقة. عند تراكم السحب، العب بطاقة سحب مساوية لآخر بطاقة أو أعلى منها، أو اسحب المجموع ومرر الدور. ↔ عكس، ⊘ تخطي، ✿ اختيار اللون. '+(m==='No Mercy'?'٧ تبديل مع لاعب تختاره، ٠ تمرير حسب الاتجاه. اسحب حتى تستطيع اللعب. ⏭ تخطي الجميع، ↔+4 عكس وسحب أربع، ◎ يختار التالي لوناً ويسحب حتى يظهر. ⧉ تخلص من نفس اللون. إذا تجاوزت ٢٥ بطاقة تصبح متفرجاً. يفوز آخر لاعب باقٍ أو من ينهي أوراقه أولاً.':(m==='Flip'?'النهار +1 و+2 حرة، الليل +5 و✿+ للسحب حتى اللون المختار. ⇅ يقلب جميع البطاقات. في الليل يمكنك مطابقة رقمين مجموعهما ٩. ⏭ دور إضافي. ':'')+'أنهِ أوراقك للفوز. عند ٢٥ ورقة أو ٨٠ دوراً يفوز صاحب أقل عدد.'):
  'Match color, symbol or Echo. ↔ reverses, ⊘ skips, ✿ picks a color. Stack a draw card equal to or higher than the last draw card, or draw the total and pass. Empty your hand to win. '+(m==='No Mercy'?'7 swaps hands with your chosen opponent. 0 passes hands in play order. Draw until playable, then play. ⏭ skips everyone. ↔+4 reverses and stacks four. ◎ lets the next player choose a color and draw until it appears. ⧉ clears one color. Above 25 cards you become a spectator. The last player standing wins.':(m==='Flip'?'Light has +1 and wild +2. Night has +5 and ✿+ forces draws until the chosen color. ⇅ swaps faces. At night numbers can also total 9. ⏭ plays again. ':'')+'At 25 cards or 80 turns, fewest wins. Ties follow turn order.');
@@ -88,9 +88,15 @@ window.PaperPop=(()=>{
   <dialog id="shade"><button data-close>×</button>${(g.dark?['Pink','Orange','Teal','Purple']:colors).map((x,i)=>`<button data-color="${i}" class="c${i}" style="background:var(--ink)">${x}</button>`).join('')}</dialog></div>`;
  }
  function bind(r,socket,toast,render,leave){
-  let root=document.querySelector('.pp'),pending;
+  let root=document.querySelector('.pp');
   if(!root)return;
+  if(root.turnRev!==String(r.game?.rev)){
+    root.querySelectorAll('dialog[open]').forEach(d=>d.close());
+    root.pending=null;
+    root.turnRev=String(r.game?.rev);
+  }
   root.onclick=async ev=>{
+   const pending=root.pending;
    const b=ev.target.closest('button');if(!b)return;
    const {move,close,pref,color}=b.dataset;
    if(close!=null)return b.closest('dialog').close();
@@ -100,12 +106,12 @@ window.PaperPop=(()=>{
    if(move==='leave')return (r.game.eliminated?.includes(r.youId)||r.game.ended||r.game.winner||confirm('Leaving ends the round for everyone. Leave?'))&&leave();
    if(move==='reset'&&!r.game.winner&&!r.game.ended&&!confirm('End round for everyone?'))return;
    if(!move&&color==null)return;
-   if(move==='draw'&&r.game.roulette){pending='roulette';return root.querySelector('#shade').showModal()}
+   if(move==='draw'&&r.game.roulette){root.pending='roulette';return root.querySelector('#shade').showModal()}
    if(move==='play'&&r.settings.mode==='No Mercy'&&r.game.hand[b.value].slice(1)==='7'&&r.game.hand.length>1){
-    pending=b.value;return root.querySelector('#swap').showModal();
+    root.pending=b.value;return root.querySelector('#swap').showModal();
    }
    if(move==='play'&&black(r.game.hand[b.value].slice(1),r.settings.mode)&&r.game.hand[b.value].slice(1)!=='Q'){
-    pending=b.value;return root.querySelector('#shade').showModal();
+    root.pending=b.value;return root.querySelector('#shade').showModal();
    }
    b.disabled=true;
    const res=await socket.request(move==='reset'?'game:return_lobby':'pop',{action:move||(pending==='roulette'?'roulette':'play'),value:color==null?b.value:pending==='roulette'?color:pending+':'+color,rev:r.game?.rev});
